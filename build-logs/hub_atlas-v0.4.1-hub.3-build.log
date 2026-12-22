@@ -1,0 +1,51 @@
+# Build proof: hub_atlas 0.4.1-hub.3
+date: 2026-12-22T09:41:10Z
+host: Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
+rustc: rustc 1.99.1 (58cf8f9c3 2026-10-13)
+launcher: horizon-launcher 0.2.109
+source: https://github.com/roman25565/hub-atlas-horizon at v0.4.1-hub.3 (4e86ee456e49b12655e1c03b34f87feea02540a3)
+Note: switching to '4e86ee456e49b12655e1c03b34f87feea02540a3'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+game = "26.3"
+horizon = "11cd4438f756aa5ed1fb90802dfde0cf7a9e38be"
+mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
+--- cargo horizon-mod build (in mod/)
+SDK 11cd443 (build 11cd4438f756aa5ed1fb90802dfde0cf7a9e38be) in ./.horizon/sdk
+Built ./target/horizon-mod/hub_atlas.hmod
+Nightly compatibility: portable. Carries forward automatically across Nightlies while the API items it uses stay unchanged. No daily rebuild needed.
+exit 0
+built   fbcd63b636419a30c2d418aa628052c1c3b19a8bb7345a023180e04327d44ce3
+release fbcd63b636419a30c2d418aa628052c1c3b19a8bb7345a023180e04327d44ce3 (hub_atlas-0.4.1-hub.3.hmod)
+MATCH: the release file is byte for byte the package built from the tag
+--- cargo horizon-mod check <release file>
+hub_atlas 0.4.1-hub.3 (native-mod, format native-1/11cd4438f756aa5ed1fb90802dfde0cf7a9e38be/e59da9094f0c2fdda6c627fe9eff22dec6a906f0, for 26.3)
+  214107 bytes, SHA-256 fbcd63b636419a30c2d418aa628052c1c3b19a8bb7345a023180e04327d44ce3, unsigned
+  native source: unsandboxed; not executed by the registry check. Compile and test against the exact pinned Horizon and Mixins revisions before review.
+Nightly compatibility: portable. Carries forward automatically across Nightlies while the API items it uses stay unchanged. No daily rebuild needed.
+--- horizon-launcher native-build (client, nightly-2026-12-06-11cd443)
+hub_atlas.hmod
+serverkeys-0.14.5.hmod
+Using the mod tools for the Dec 6 update kept from an earlier build
+Prebuilt game: only the mods compile (optimized)
+Compiling the mods against the prebuilt game
+Compiling serverkeys (1 of 2)
+Compiling hub_atlas (2 of 2)
+Installing the build
+Your mods are built (took 4 s).
+native-11cd443-79543840dd08 built and selected for its instance.
+exit 0
