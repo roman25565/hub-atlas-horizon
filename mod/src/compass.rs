@@ -6,6 +6,7 @@
 //!
 //! Everything is placed on whole screen pixels and worked out from this frame's view alone, so
 //! nothing shimmers or lags while turning. The ends fade out.
+use crate::lang;
 use mod_api::DrawContext;
 
 use crate::State;
@@ -130,7 +131,7 @@ impl State {
             }
             let whole = deg as i32;
             if whole % 90 == 0 {
-                let name = NAMES[(whole / 45) as usize];
+                let name = lang::t(NAMES[(whole / 45) as usize]);
                 let tw = draw.text_width(name);
                 if a * 255.0 >= 8.0 {
                     let color = if whole == 0 { 0x00FF_6B6B } else { 0x00FF_FFFF };

@@ -107,7 +107,6 @@ impl State {
         let setting = match short {
             "r" => Some("minimap_round"),
             "t" => Some("minimap_rotate"),
-            "o" => Some("other_coords"),
             "a" => Some("arrow"),
             _ => None,
         };

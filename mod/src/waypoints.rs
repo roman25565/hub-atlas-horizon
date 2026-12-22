@@ -1,5 +1,7 @@
 //! Waypoints and their file: one line each, tab separated, in `<world>/waypoints.txt`.
 
+use crate::lang;
+
 /// The colours a waypoint can have, 0xRRGGBB.
 pub const COLORS: [u32; 8] = [
     0xFF5555, 0xFFAA00, 0xFFFF55, 0x55FF55, 0x55FFFF, 0x5599FF, 0xFF55FF, 0xFFFFFF,
@@ -100,10 +102,10 @@ impl Waypoint {
 
     pub fn auto(kind: Kind, pos: [i32; 3], dim: impl Into<String>) -> Self {
         let (name, color) = match kind {
-            Kind::Death => ("Death", DEATH_COLOR),
-            Kind::Spawn => ("Spawn", SPAWN_COLOR),
-            Kind::Bed => ("Bed", BED_COLOR),
-            Kind::User => ("Waypoint", COLORS[0]),
+            Kind::Death => (lang::t("Death"), DEATH_COLOR),
+            Kind::Spawn => (lang::t("Spawn"), SPAWN_COLOR),
+            Kind::Bed => (lang::t("Bed"), BED_COLOR),
+            Kind::User => (lang::t("Waypoint"), COLORS[0]),
         };
         Self { kind, ..Self::new(name, pos, color, dim) }
     }
@@ -219,9 +221,9 @@ fn line(line: &str) -> Option<Waypoint> {
 /// "87m", "1.4km".
 pub fn distance_text(blocks: f64) -> String {
     if blocks < 1000.0 {
-        format!("{blocks:.0}m")
+        lang::f("{}m", &[&format!("{blocks:.0}")])
     } else {
-        format!("{:.1}km", blocks / 1000.0)
+        lang::f("{}km", &[&format!("{:.1}", blocks / 1000.0)])
     }
 }
 
@@ -249,12 +251,64 @@ pub fn linked(pos: [i32; 3], dim: &str) -> Option<([i32; 3], &'static str)> {
     }
 }
 
-/// The chat line that shares `w`: `[Atlas] name @ x y z dimension`.
+/// Keystream and check for a shared place: enough that the chat line shows no coordinates and a
+/// line made by hand is not taken.
+fn scramble(seed: u64) -> u64 {
+    let mut h = seed.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    h = (h ^ (h >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    h = (h ^ (h >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    h ^ (h >> 31)
+}
+
+const CODE_DIGITS: &[u8; 36] = b"0123456789abcdefghijklmnopqrstuvwxyz";
+const PLACE_BITS: u32 = 72;
+
+fn check_of(place: u128) -> u64 {
+    scramble(place as u64 ^ scramble((place >> 64) as u64 ^ 0x5EED)) & 0xFFFF_FFFF
+}
+
+fn stream(check: u64) -> u128 {
+    ((u128::from(scramble(check)) << 64) | u128::from(scramble(check ^ 0xA71A5))) & ((1 << PLACE_BITS) - 1)
+}
+
+/// `pos` as a code of letters and digits.
+fn place_code(pos: [i32; 3]) -> String {
+    let part = |v: i32, max: i32| (v.clamp(-max, max) + max) as u128;
+    let place = (part(pos[0], COORD_MAX) << 46) | (part(pos[2], COORD_MAX) << 20) | part(pos[1], HEIGHT_MAX);
+    let check = check_of(place);
+    let mut code = (u128::from(check) << PLACE_BITS) | (place ^ stream(check));
+    let mut out = Vec::new();
+    while code > 0 {
+        out.push(CODE_DIGITS[(code % 36) as usize]);
+        code /= 36;
+    }
+    out.iter().rev().map(|b| char::from(*b)).collect()
+}
+
+/// The place behind a code of `place_code`; None for anything else.
+fn place_of(code: &str) -> Option<[i32; 3]> {
+    if code.is_empty() || code.len() > 21 {
+        return None;
+    }
+    let mut n: u128 = 0;
+    for b in code.bytes() {
+        n = n * 36 + CODE_DIGITS.iter().position(|d| *d == b)? as u128;
+    }
+    let check = u64::try_from(n >> PLACE_BITS).ok()?;
+    let place = (n & ((1 << PLACE_BITS) - 1)) ^ stream(check);
+    if check_of(place) != check {
+        return None;
+    }
+    let part = |v: u128, max: i32| i32::try_from(v).ok().map(|v| v - max).filter(|v| v.abs() <= max);
+    Some([part(place >> 46, COORD_MAX)?, part(place & 0xF_FFFF, HEIGHT_MAX)?, part((place >> 20) & 0x3FF_FFFF, COORD_MAX)?])
+}
+
+/// The chat line that shares `w`: `[Atlas] name @ code dimension`.
 pub fn share_line(w: &Waypoint) -> String {
     let name = clean(&w.name);
     let dim = clean(&w.dim);
     let dim = dim.strip_prefix("minecraft:").unwrap_or(&dim);
-    format!("{SHARE_TAG} {name} @ {} {} {} {dim}", w.pos[0], w.pos[1], w.pos[2])
+    format!("{SHARE_TAG} {name} @ {} {dim}", place_code(w.pos))
 }
 
 /// The waypoint a chat line shares, whatever stands before the tag (the sender's name). The
@@ -263,12 +317,7 @@ pub fn parse_share(line: &str) -> Option<Waypoint> {
     let rest = &line[line.find(SHARE_TAG)? + SHARE_TAG.len()..];
     let (name, place) = rest.rsplit_once(" @ ")?;
     let mut f = place.split_whitespace();
-    let pos: [i32; 3] = [f.next()?.parse().ok()?, f.next()?.parse().ok()?, f.next()?.parse().ok()?];
-    // As far as a typed place may be, no farther (a Link of it would wrap round).
-    // (`unsigned_abs`: overflow wraps in the wasm build, and `i32::MIN.abs()` is negative.)
-    if pos[0].unsigned_abs() > COORD_MAX as u32 || pos[2].unsigned_abs() > COORD_MAX as u32 || pos[1].unsigned_abs() > HEIGHT_MAX as u32 {
-        return None;
-    }
+    let pos = place_of(f.next()?)?;
     let dim = f.next()?;
     let ok = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '_' | '.' | '-' | '/' | ':');
     if !dim.chars().all(ok) || dim.len() > 80 {
@@ -307,37 +356,18 @@ pub const COORD_MAX: i32 = 30_000_000;
 /// The highest a typed Y may be, either way.
 pub const HEIGHT_MAX: i32 = 20_000;
 
-/// A coordinate typed into the bubble's X, Y or Z field: a whole number, a minus sign at most
-/// in front. None for anything else (empty, "-", letters, too big): it is never saved.
-pub fn parse_field(text: &str, axis: usize) -> Option<i32> {
-    let digits = text.strip_prefix('-').unwrap_or(text);
-    if digits.is_empty() || digits.len() > 9 || !digits.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    let v: i32 = text.parse().ok()?;
-    let max = if axis == 1 { HEIGHT_MAX } else { COORD_MAX };
-    (v.abs() <= max).then_some(v)
-}
+/// The farthest `/atlas add` reaches from the player: well short of the world's edge, where a
+/// refusal would tell the place.
+const ADD_REACH: f64 = 1_000_000.0;
 
-/// Whether `c` may go into a coordinate field that holds `text` now.
-pub fn field_takes(text: &str, c: char) -> bool {
-    match c {
-        '0'..='9' => text.trim_start_matches('-').len() < 9,
-        '-' => text.is_empty(),
-        _ => false,
-    }
-}
-
-/// A coordinate of `/atlas add`: a number (a fraction is floored), `~` for the player's own,
-/// `~5` / `~-3` relative to it.
-fn command_coord(token: &str, base: f64, axis: usize) -> Option<i32> {
-    let value = match token.strip_prefix('~') {
-        Some("") => base.floor(),
-        Some(off) => (base + off.parse::<f64>().ok().filter(|v| v.is_finite())?).floor(),
-        None => token.parse::<f64>().ok().filter(|v| v.is_finite())?.floor(),
+/// A coordinate of `/atlas add`: `~` for the player's own, `~5` / `~-3` relative to it. A plain
+/// number is refused: with the distance shown on the mark it would tell where the player is.
+fn command_coord(token: &str, base: f64) -> Option<i32> {
+    let off = match token.strip_prefix('~')? {
+        "" => 0.0,
+        off => off.parse::<f64>().ok().filter(|v| v.abs() <= ADD_REACH)?,
     };
-    let max = f64::from(if axis == 1 { HEIGHT_MAX } else { COORD_MAX });
-    (value.abs() <= max).then_some(value as i32)
+    Some((base + off).floor() as i32)
 }
 
 /// A dimension as `/atlas add` takes it: `overworld`, `nether`, `end` (or their ids'
@@ -356,42 +386,42 @@ fn command_dim(token: &str) -> Option<String> {
     (!ns.is_empty() && !path.is_empty() && full.chars().all(ok) && full.len() <= 80).then_some(full)
 }
 
-pub const ADD_USAGE: &str = "/atlas add <name> <x> <y> <z> [dimension]";
+pub const ADD_USAGE: &str = "/atlas add <name> <~x> <~y> <~z> [dimension]";
 
-/// `/atlas add`'s arguments: a name (several words, or in double quotes), X Y Z (numbers or
-/// `~` relative to `at`, where the player is) and an optional dimension (else `dim`, the one
+/// `/atlas add`'s arguments: a name (several words, or in double quotes), X Y Z (`~` and an offset from
+/// `at`, where the player is) and an optional dimension (else `dim`, the one
 /// the player is in). The name, place and dimension, or what is wrong.
 pub fn parse_add(args: &str, at: [f64; 3], dim: &str) -> Result<(String, [i32; 3], String), String> {
     let args = args.trim();
     let (name, rest): (String, Vec<&str>) = if let Some(quoted) = args.strip_prefix('"') {
-        let (name, rest) = quoted.split_once('"').ok_or("The name's closing \" is missing")?;
+        let (name, rest) = quoted.split_once('"').ok_or_else(|| lang::t("The name's closing \" is missing").to_string())?;
         (name.to_string(), rest.split_whitespace().collect())
     } else {
         let words: Vec<&str> = args.split_whitespace().collect();
         // A last word that is no coordinate is the dimension.
         let n = words.len();
-        let dimmed = n >= 5 && command_coord(words[n - 1], 0.0, 0).is_none();
+        let dimmed = n >= 5 && command_coord(words[n - 1], 0.0).is_none();
         let coords = if dimmed { 4 } else { 3 };
         if n <= coords {
-            return Err(format!("Usage: {ADD_USAGE}"));
+            return Err(lang::f("Usage: {}", &[&ADD_USAGE]));
         }
         (words[..n - coords].join(" "), words[n - coords..].to_vec())
     };
     let name: String = clean(&name).trim().chars().take(NAME_MAX).collect();
     if name.is_empty() {
-        return Err(format!("A name is needed. Usage: {ADD_USAGE}"));
+        return Err(lang::f("A name is needed. Usage: {}", &[&ADD_USAGE]));
     }
     if rest.len() != 3 && rest.len() != 4 {
-        return Err(format!("Usage: {ADD_USAGE}"));
+        return Err(lang::f("Usage: {}", &[&ADD_USAGE]));
     }
     let mut pos = [0; 3];
     for axis in 0..3 {
         pos[axis] =
-            command_coord(rest[axis], at[axis], axis).ok_or_else(|| format!("Not a coordinate: {}", rest[axis]))?;
+            command_coord(rest[axis], at[axis]).ok_or_else(|| lang::f("Only from where you stand (~ ~5 ~-3): {}", &[&rest[axis]]))?;
     }
     let dim = match rest.get(3) {
         Some(word) => {
-            command_dim(word).ok_or_else(|| format!("Not a dimension: {word} (overworld, nether, end or an id)"))?
+            command_dim(word).ok_or_else(|| lang::f("Not a dimension: {} (overworld, nether, end or an id)", &[&word]))?
         }
         None => dim.to_string(),
     };
@@ -400,7 +430,10 @@ pub fn parse_add(args: &str, at: [f64; 3], dim: &str) -> Result<(String, [i32; 3
 
 /// Whether `name` is one `add_death` gave: "Death", "Death 2", ... (a renamed one keeps its name).
 fn death_name(name: &str) -> bool {
-    name == "Death" || name.strip_prefix("Death ").is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    {
+        let n = name.trim_end_matches(|c: char| c.is_ascii_digit());
+        lang::is_any(n, "Death") || (n.len() < name.len() && n.strip_suffix(' ').is_some_and(|n| lang::is_any(n, "Death")))
+    }
 }
 
 /// Adds a death and keeps the newest `keep` of them, newest first in the list: "Death" the last
@@ -421,7 +454,7 @@ pub fn add_death(list: &mut Vec<Waypoint>, death: Waypoint, keep: usize) -> usiz
     for w in list.iter_mut().filter(|w| w.kind == Kind::Death) {
         n += 1;
         if death_name(&w.name) {
-            w.name = if n == 1 { "Death".into() } else { format!("Death {n}") };
+            w.name = if n == 1 { lang::t("Death").into() } else { format!("{} {n}", lang::t("Death")) };
         }
     }
     before - list.len()
@@ -513,50 +546,37 @@ mod tests {
     fn a_shared_line_comes_back() {
         let w = Waypoint::new("Base @ river", [-120, 64, 77], 0xFF5555, NETHER);
         let line = share_line(&w);
-        assert_eq!(line, "[Atlas] Base @ river @ -120 64 77 the_nether");
+        assert_eq!(line, format!("[Atlas] Base @ river @ {} the_nether", place_code([-120, 64, 77])));
+        for shown in ["120", "64", "77"] {
+            assert!(!line.split(|c: char| !c.is_ascii_digit()).any(|n| n == shown), "{line}");
+        }
         let back = parse_share(&format!("<Steve> {line}")).unwrap();
         assert_eq!((back.name.as_str(), back.pos, back.dim.as_str()), ("Base @ river", [-120, 64, 77], NETHER));
-        assert_eq!(parse_share("[Atlas] x @ 1 2 3 mymod:moon").unwrap().dim, "mymod:moon");
+        assert_eq!(parse_share(&format!("[Atlas] x @ {} mymod:moon", place_code([1, 2, 3]))).unwrap().dim, "mymod:moon");
         assert!(parse_share("hello there").is_none());
-        assert!(parse_share("[Atlas] x @ 1 2 overworld").is_none());
-        assert!(parse_share("[Atlas] x @ 1 2 3 Bad").is_none(), "a dimension id is lower case");
-    }
-
-    #[test]
-    fn typed_coordinates_are_numbers_or_nothing() {
-        assert_eq!(parse_field("123", 0), Some(123));
-        assert_eq!(parse_field("-64", 1), Some(-64));
-        assert_eq!(parse_field("0", 2), Some(0));
-        for bad in ["", "-", "--1", "1-", "12a", " 1", "1.5", "+5", "9999999999"] {
-            assert_eq!(parse_field(bad, 0), None, "{bad:?}");
-        }
-        assert_eq!(parse_field("30000001", 0), None);
-        assert_eq!(parse_field("20001", 1), None);
-        assert!(field_takes("", '-') && !field_takes("1", '-') && !field_takes("-", '-'));
-        assert!(field_takes("-12", '3') && !field_takes("12", 'x') && !field_takes("123456789", '0'));
+        assert!(parse_share("[Atlas] x @ 1 2 3 overworld").is_none());
+        assert!(parse_share(&format!("[Atlas] x @ {} Bad", place_code([1, 2, 3]))).is_none(), "a dimension id is lower case");
     }
 
     #[test]
     fn the_add_command_reads_names_coordinates_and_dimensions() {
         let at = [100.7, 64.2, -20.5];
         let ok = |s: &str| parse_add(s, at, OVERWORLD).unwrap();
-        assert_eq!(ok("Base 1 2 3"), ("Base".into(), [1, 2, 3], OVERWORLD.into()));
-        assert_eq!(ok("My old base -100 70 250"), ("My old base".into(), [-100, 70, 250], OVERWORLD.into()));
-        assert_eq!(ok("Hub 10 64 10 nether"), ("Hub".into(), [10, 64, 10], NETHER.into()));
-        assert_eq!(ok("Far Lands 10 64 10 the_end").2, "minecraft:the_end");
-        assert_eq!(ok("x 1 2 3 mymod:moon").2, "mymod:moon");
+        assert_eq!(ok("Base ~1 ~2 ~3"), ("Base".into(), [101, 66, -18], OVERWORLD.into()));
+        assert_eq!(ok("My old base ~-100 ~ ~250").0, "My old base");
+        assert_eq!(ok("Hub ~ ~ ~ nether"), ("Hub".into(), [100, 64, -21], NETHER.into()));
+        assert_eq!(ok("Far Lands ~10 ~ ~10 the_end").2, "minecraft:the_end");
+        assert_eq!(ok("x ~ ~ ~ mymod:moon").2, "mymod:moon");
         assert_eq!(ok("\"Base 7\" ~ ~ ~"), ("Base 7".into(), [100, 64, -21], OVERWORLD.into()));
         assert_eq!(ok("Here ~10 ~-4 ~0.6"), ("Here".into(), [110, 60, -20], OVERWORLD.into()));
-        assert_eq!(ok("\"1 2 3\" 4 5 6 overworld").0, "1 2 3");
-        assert_eq!(ok("Spot 1.9 -0.5 3").1, [1, -1, 3]);
-        assert!(parse_add("1 2 3", at, OVERWORLD).is_err(), "no name");
-        assert!(parse_add("Base 1 2", at, OVERWORLD).is_err());
-        assert!(parse_add("Base 1 2 x", at, OVERWORLD).is_err());
-        assert!(parse_add("Base 1 2 3 Mars", at, OVERWORLD).is_err(), "not a dimension");
+        assert_eq!(ok("\"1 2 3\" ~4 ~5 ~6 overworld").0, "1 2 3");
+        for bad in ["~ ~ ~", "Base ~ ~", "Base 1 2 3", "Base ~ ~ 3", "Base ~ ~ ~x", "Base ~2000000 ~ ~", "Base ~nan ~ ~"] {
+            assert!(parse_add(bad, at, OVERWORLD).is_err(), "{bad}");
+        }
+        assert!(parse_add("Base ~1 ~2 ~3 Mars", at, OVERWORLD).is_err(), "not a dimension");
         assert!(parse_add("\"Base 1 2 3", at, OVERWORLD).is_err());
-        assert!(parse_add("\"\" 1 2 3", at, OVERWORLD).is_err());
-        assert!(parse_add("Base 99999999 2 3", at, OVERWORLD).is_err());
-        assert_eq!(ok(&format!("{} 1 2 3", "n".repeat(50))).0.len(), NAME_MAX);
+        assert!(parse_add("\"\" ~1 ~2 ~3", at, OVERWORLD).is_err());
+        assert_eq!(ok(&format!("{} ~1 ~2 ~3", "n".repeat(50))).0.len(), NAME_MAX);
     }
 
     #[test]
@@ -610,29 +630,31 @@ mod tests {
 
     #[test]
     fn no_section_sign_reaches_a_shared_line() {
-        let w = parse_share("<Eve> [Atlas] \u{a7}kBad\u{a7}r\u{7f} name @ 1 2 3 overworld").unwrap();
+        let w = parse_share(&format!("<Eve> [Atlas] \u{a7}kBad\u{a7}r\u{7f} name @ {} overworld", place_code([1, 2, 3]))).unwrap();
         assert_eq!(w.name, "kBadr name");
         let mut f = decode("1\t2\t3\tFFFFFF\t0\tminecraft:over\u{a7}world\tA\u{a7}cB\n");
         assert_eq!(f[0].name, "AcB");
         f[0].name = "x\u{a7}y".into();
         let line = share_line(&f[0]);
         assert!(line.chars().all(allowed_char), "{line}");
-        assert!(parse_add("\u{a7}4Red 1 2 3", [0.0; 3], OVERWORLD).unwrap().0 == "4Red");
+        assert!(parse_add("\u{a7}4Red ~1 ~2 ~3", [0.0; 3], OVERWORLD).unwrap().0 == "4Red");
         assert!(encode(&f).lines().all(|l| l.chars().all(|c| c == '\t' || allowed_char(c))));
     }
 
     #[test]
     fn shared_coordinates_stay_inside_the_world() {
-        assert!(parse_share("[Atlas] x @ 30000000 64 -30000000 overworld").is_some());
-        for bad in ["2147483647 64 0", "-2147483648 64 0", "0 20001 0", "30000001 0 0", "0 0 -2147483648"] {
-            assert!(parse_share(&format!("[Atlas] x @ {bad} overworld")).is_none(), "{bad}");
+        for pos in [[COORD_MAX, 64, -COORD_MAX], [0, 0, 0], [-1, -HEIGHT_MAX, 1], [COORD_MAX, HEIGHT_MAX, COORD_MAX]] {
+            assert_eq!(place_of(&place_code(pos)), Some(pos));
+        }
+        assert_eq!(place_of(&place_code([i32::MAX, i32::MIN, 0])), Some([COORD_MAX, -HEIGHT_MAX, 0]));
+        for bad in ["", "0", "12345", "zzzzzzzzzzzzzzzzzzzzz", "zzzzzzzzzzzzzzzzzzzzzzzz", "ABC"] {
+            assert_eq!(place_of(bad), None, "{bad}");
         }
         assert_eq!(linked([i32::MAX, 0, i32::MIN], NETHER).unwrap().0, [COORD_MAX, 0, -COORD_MAX]);
         assert_eq!(linked([4_000_000, 64, -3], NETHER).unwrap().0, [COORD_MAX, 64, -24]);
         // A file's farther place is brought in: the bubble can save it again.
         let far = decode("2147483647\t-99999\t-2147483648\tFFFFFF\t0\tminecraft:overworld\tFar\n");
         assert_eq!(far[0].pos, [COORD_MAX, -HEIGHT_MAX, -COORD_MAX]);
-        assert_eq!(parse_field(&far[0].pos[0].to_string(), 0), Some(COORD_MAX));
     }
 
     #[test]

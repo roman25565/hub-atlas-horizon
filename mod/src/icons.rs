@@ -10,6 +10,7 @@
 //! that fits the place, so each size has its own real pixel pattern, symmetric about the
 //! waypoint's pixel. A dark rim one texel wide goes round every shape; a tracked waypoint
 //! gets a white ring outside that, a temporary one is hollow, a faded one dimmed.
+use crate::lang;
 use std::cell::RefCell;
 use std::collections::HashMap;
 
@@ -861,10 +862,10 @@ impl Picker {
     /// Fills the list: the default and the shapes, the faces, then the items, a few a frame.
     fn fill(&mut self, host: &dyn ClientHost) {
         if self.choices.is_empty() {
-            self.choices.push(Choice::new(String::new(), "Default".into(), What::Default));
+            self.choices.push(Choice::new(String::new(), lang::t("Default").into(), What::Default));
             // The default is the diamond: it is not offered twice.
             for (name, words, shape) in SHAPES.iter().filter(|s| s.2 != Shape::Diamond) {
-                self.choices.push(Choice::new(format!("shape:{name}"), (*words).into(), What::Shape(*shape)));
+                self.choices.push(Choice::new(format!("shape:{name}"), lang::t(words).into(), What::Shape(*shape)));
             }
             for (i, face) in FACES.iter().enumerate() {
                 let name = host
@@ -1002,11 +1003,11 @@ impl Picker {
         let line = match self.hovered {
             Some(index) => {
                 let choice = &self.choices[self.shown[index]];
-                if choice.id.is_empty() { "Default (diamond, a cross for a death)".to_string() } else { choice.name.clone() }
+                if choice.id.is_empty() { lang::t("Default (diamond, a cross for a death)").to_string() } else { choice.name.clone() }
             }
-            None if self.loading() => "Loading items...".to_string(),
-            None if self.shown.is_empty() => "Nothing found".to_string(),
-            None => format!("{} icons", self.shown.len()),
+            None if self.loading() => lang::t("Loading items...").to_string(),
+            None if self.shown.is_empty() => lang::t("Nothing found").to_string(),
+            None => lang::f("{} icons", &[&self.shown.len()]),
         };
         let line = gfx::fit(draw, &line, w - 10.0);
         let color = if self.hovered.is_some() { 0xFFFF_FFFF } else { 0xFF90_90A0 };

@@ -324,7 +324,7 @@ fn words(m: &Marker, checked: bool) -> String {
         Status::Possible => " (possible: the seed allows it here, the biome is not checked)",
         Status::Approximate => " (about here: within 128 blocks)",
     };
-    format!("{name}{how}  X {}  Z {}", m.pos[0], m.pos[2])
+    format!("{name}{how}")
 }
 
 /// A marker's name beside the cursor: "Village (possible)", "Trial Chambers".

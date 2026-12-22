@@ -8,3 +8,9 @@ Changes from upstream 0.4.1:
 - built as a native mod pinned to Horizon 11cd443 instead of wasm (`atlas-explore` inlined as `src/atlas_explore`);
 - settings locked and not shown: surface layer only, radar of players only, no overlays or seed exploring;
   the map bar keeps only PNG export; minimap on/off and zoom keys stay.
+
+Changes in 0.4.1-hub.2 and 0.4.1-hub.3:
+- no coordinates anywhere (map, minimap, waypoints; a shared waypoint is a code, `/atlas add` takes only `~`);
+- the map, minimap and waypoints open with the server's perk *Cartographer* (read through `serverkeys`);
+  nothing is locked in single player or on servers that send no perk list;
+- Ukrainian and Russian translations; the language is picked up when changed in game.

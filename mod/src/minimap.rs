@@ -6,6 +6,7 @@
 //! in the HUD's drawing that could cut or turn a sprite, so the picture is made here instead:
 //! the north-up picture is kept in memory and each frame's view of it (turned, cut to a
 //! circle) is written into the slot, two texels a GUI pixel.
+use crate::lang;
 use mod_api::{ClientHost, Corner, DrawContext, RenderGuiPostEvent};
 
 use crate::gfx::{self, argb, centered, marker};
@@ -101,16 +102,11 @@ impl State {
         }
     }
 
-    /// The lines under the minimap, in GUI pixels.
-    fn minimap_text_h(&self) -> f32 {
-        (if self.config.coords { 11.0 } else { 0.0 }) + if self.config.other_coords { 10.0 } else { 0.0 }
-    }
-
     /// The minimap's side fully enlarged: `GROW` times the setting, as far as the screen has
-    /// room (its height less the lines under it, and under half its width), even.
+    /// room (its height, and under half its width), even.
     fn big_side(&self) -> f32 {
         let base = self.config.size;
-        let room = (self.gui[1] - self.minimap_text_h() - 16.0).min(self.gui[0] * 0.45);
+        let room = (self.gui[1] - 16.0).min(self.gui[0] * 0.45);
         (((base * GROW).min(room) / 2.0).floor() * 2.0).max(base)
     }
 
@@ -322,10 +318,8 @@ impl State {
         let Some(player) = self.player else { return };
         let cfg = self.config;
         let side = self.mini_side();
-        let other = if cfg.other_coords { self.other_side(player.pos[0], player.pos[2]) } else { None };
-        let text_h = if cfg.coords { 11.0 } else { 0.0 } + if other.is_some() { 10.0 } else { 0.0 };
-        let (bx, by) = event.corners.place(self.minimap_corner(), side + 2.0, side + 2.0 + text_h);
-        self.hud.mini_rect = Some([bx, by, side + 2.0, side + 2.0 + text_h]);
+        let (bx, by) = event.corners.place(self.minimap_corner(), side + 2.0, side + 2.0);
+        self.hud.mini_rect = Some([bx, by, side + 2.0, side + 2.0]);
         let draw = &mut *event.draw;
         let (x, y) = (bx + 1.0, by + 1.0);
         let center = [x + side / 2.0, y + side / 2.0];
@@ -428,18 +422,8 @@ impl State {
         gfx::player_marker(draw, center, facing, 1.0);
         // North, on the rim.
         let north = [center[0] - sin * (side / 2.0 - 5.0), center[1] - cos * (side / 2.0 - 5.0)];
-        draw.text("N", [north[0] - 2.5, north[1] - 4.0], 0xFFFF_FFFF, true);
+        draw.text(lang::t("N"), [north[0] - 2.5, north[1] - 4.0], 0xFFFF_FFFF, true);
         self.draw_zoom_hint(draw, center[0], y + side);
-        let mut line_y = y + side + 3.0;
-        if cfg.coords {
-            let p = player.pos;
-            let text = format!("{} {} {}", p[0].floor(), p[1].floor(), p[2].floor());
-            centered(draw, &text, center[0], line_y, 0xFFFF_FFFF);
-            line_y += 10.0;
-        }
-        if let Some((name, ox, oz)) = other {
-            centered(draw, &format!("{name} {ox} {oz}"), center[0], line_y, 0xFFB0_B0C8);
-        }
     }
 
     /// Where world point `at` is on this frame's screen, in GUI pixels: through the camera's own

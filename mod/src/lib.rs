@@ -15,6 +15,7 @@ mod export;
 mod faces;
 mod gfx;
 mod icons;
+mod lang;
 mod mapscreen;
 mod mapview;
 mod minimap;
@@ -169,6 +170,20 @@ const TELEPORT: f64 = 12.0;
 const FRAME_COLOR: u32 = 0xFF15_1515;
 /// The chat's message when a bed or respawn anchor takes the player's spawn point: its
 /// translation key, and the English words a server that sends plain text uses.
+/// The progression perk that opens the map, the minimap and the waypoints, as the server names it
+/// to clients (`client = "atlas_map"` in its settings).
+const PERK: &str = "atlas_map";
+/// How long a joined server may take to send its perks: closed until then.
+const PERK_WAIT: std::time::Duration = std::time::Duration::from_secs(15);
+static JOINED: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+
+/// The server has not opened the map to this player. A world without progression never locks it.
+fn locked() -> bool {
+    match serverkeys::client_perk_tier(PERK) {
+        Some(tier) => tier == 0,
+        None => JOINED.lock().is_ok_and(|at| at.is_some_and(|at| at.elapsed() < PERK_WAIT)),
+    }
+}
 const SPAWN_SET_KEY: &str = "block.minecraft.set_spawn";
 const SPAWN_SET: &str = "Respawn point set";
 
@@ -210,8 +225,6 @@ pub(crate) struct Config {
     corner: u32,
     round: bool,
     rotate: bool,
-    coords: bool,
-    other_coords: bool,
     mode: Mode,
     tints: bool,
     hostile: bool,
@@ -250,8 +263,6 @@ impl Default for Config {
             corner: 0,
             round: false,
             rotate: false,
-            coords: true,
-            other_coords: false,
             mode: Mode::Auto,
             tints: true,
             hostile: true,
@@ -278,13 +289,11 @@ impl Default for Config {
 }
 
 /// The on/off settings: key and default.
-const TOGGLES: [(&str, bool); 21] = [
+const TOGGLES: [(&str, bool); 19] = [
     ("radar_hover", true),
     ("minimap", true),
     ("minimap_round", false),
     ("minimap_rotate", false),
-    ("coords", true),
-    ("other_coords", false),
     ("biome_colors", true),
     ("radar_hostile", true),
     ("radar_passive", true),
@@ -322,8 +331,6 @@ fn settings() -> Vec<SettingSpec> {
         toggle("minimap_rotate"),
         toggle("hide_in_f3"),
         toggle("hide_in_screens"),
-        toggle("coords"),
-        toggle("other_coords"),
         choice("layer", &["auto", "surface", "cave"], 0),
         toggle("biome_colors"),
         toggle("radar_hostile"),
@@ -508,6 +515,8 @@ pub(crate) struct State {
     soft: minimap::Soft,
     /// The minimap's keys and hiding, and the compass.
     hud: minimap::Hud,
+    /// Until when "the perk opens the map" is shown.
+    locked_until: u64,
     export: Option<export::Export>,
     /// Waypoints shared in chat, waiting in the list to be taken.
     inbox: Vec<waypoints::Inbound>,
@@ -585,6 +594,7 @@ impl Default for State {
             explore: explore::Explore::default(),
             soft: minimap::Soft::default(),
             hud: minimap::Hud::default(),
+            locked_until: 0,
             export: None,
             inbox: Vec::new(),
             outbox: Vec::new(),
@@ -647,9 +657,9 @@ fn with_import(message: &Text, id: u64) -> Text {
     (style.bold, style.italic, style.underlined, style.strikethrough, style.obfuscated) =
         (Some(false), Some(false), Some(false), Some(false), Some(false));
     style.click = Some(mod_api::text::TextClick::RunCommand(format!("/atlas import {id}")));
-    style.hover = Some(mod_api::text::TextHover::Text(Box::new(Text::literal("Add this waypoint"))));
+    style.hover = Some(mod_api::text::TextHover::Text(Box::new(Text::literal(lang::t("Add this waypoint")))));
     style.font = Some("minecraft:default".into());
-    let button = Text::literal(" [Import]").with_style(style);
+    let button = Text::literal(lang::t(" [Import]")).with_style(style);
     let out = Text::literal("").append(message.clone()).append(button);
     if out.validate_depth().is_ok() { out } else { message.clone() }
 }
@@ -967,7 +977,7 @@ impl State {
     }
 
     fn default_name(&self) -> String {
-        format!("Waypoint {}", self.waypoints.iter().filter(|w| w.kind == Kind::User).count() + 1)
+        format!("{} {}", lang::t("Waypoint"), self.waypoints.iter().filter(|w| w.kind == Kind::User).count() + 1)
     }
 
     /// The render table of the legend's tints, made again when the legend grew.
@@ -1205,7 +1215,7 @@ impl Atlas {
                 let mut edit = Edit::new(block_of(pos), st.next_color, false);
                 edit.temporary = temporary;
                 if let Some([x, y, z]) = aimed {
-                    edit.place([x, y + 1, z]);
+                    edit.pos = [x, y + 1, z];
                     edit.anchor = Some([f64::from(x) + 0.5, f64::from(y) + 1.0, f64::from(z) + 0.5]);
                 }
                 st.edit_spot = None;
@@ -1225,31 +1235,61 @@ impl Atlas {
     }
 }
 
+/// Set by a resource reload until the next tick.
+static RELOADED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Ticks, to look at the game's language now and then.
+static LANG_POLL: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
 #[mod_api::horizon_mod]
 impl Hooks for Atlas {
     fn register(&self, r: &mut dyn Registrar, _: &RegistrationContext) {
         for (id, key) in [
-            (KEY_MINIMAP, "key.keyboard.n"),
+            (KEY_MINIMAP, "key.keyboard.keypad.0"),
             (KEY_MAP, "key.keyboard.m"),
-            (KEY_WAYPOINT, "key.keyboard.j"),
-            (KEY_ZOOM_IN, "key.keyboard.left.bracket"),
-            (KEY_ZOOM_OUT, "key.keyboard.right.bracket"),
-            (KEY_ENLARGE, "key.keyboard.z"),
+            (KEY_WAYPOINT, "key.keyboard.keypad.1"),
+            (KEY_ZOOM_IN, "key.keyboard.keypad.add"),
+            (KEY_ZOOM_OUT, "key.keyboard.keypad.subtract"),
+            (KEY_ENLARGE, "key.keyboard.keypad.decimal"),
         ] {
             r.register_key_mapping(
                 KeyRegistration::new(id, key).label(&format!("key.hub_atlas.{id}")).context(KeyConflictContext::InGame),
             );
         }
         r.register_key_mapping(
-            KeyRegistration::new(KEY_WAYPOINT_TEMP, "key.keyboard.j")
-                .modifiers(mod_api::ClientModifiers::new(1))
+            KeyRegistration::new(KEY_WAYPOINT_TEMP, "key.keyboard.keypad.2")
                 .label(&format!("key.hub_atlas.{KEY_WAYPOINT_TEMP}"))
                 .context(KeyConflictContext::InGame),
         );
         // Server build (hub): no settings in Options (see read_config).
     }
 
+    fn client_player_logging_in(&self, host: &mut dyn ClientHost, _: &mut mod_api::ClientPlayerLoggingInEvent) {
+        if let Some(code) = host.client_session().client_language() {
+            lang::set(&code);
+        }
+        if let Ok(mut at) = JOINED.lock() {
+            *at = Some(std::time::Instant::now());
+        }
+    }
+
+    /// The language screen reloads the resources. The session can't be read during the reload, so
+    /// the next tick takes the language.
+    fn client_resources_reloaded(&self, _: &mut dyn ClientHost, _: &mut mod_api::ClientResourcesReloadedEvent) {
+        RELOADED.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+
     fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
+        // After the language screen's reload, and every two seconds besides: a language set
+        // another way (options.txt, a control command) reloads nothing.
+        let poll = LANG_POLL.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % 40 == 0;
+        if RELOADED.swap(false, std::sync::atomic::Ordering::Relaxed) || poll {
+            if let Some(code) = host.client_session().client_language() {
+                if lang::set(&code) {
+                    lang::forget_names();
+                }
+            }
+        }
+        lang::learn(host);
         let Ok(mut guard) = self.state.try_lock() else { return };
         let st = &mut *guard;
         let began = if TEST { host.millis() } else { 0 };
@@ -1291,6 +1331,20 @@ impl Hooks for Atlas {
         mk.mark(host, "death");
 
         // Keys.
+        if locked() {
+            let mut asked = false;
+            for key in [KEY_MINIMAP, KEY_MAP, KEY_WAYPOINT, KEY_WAYPOINT_TEMP, KEY_ZOOM_IN, KEY_ZOOM_OUT] {
+                while host.consume_click(ID, key) {
+                    asked = true;
+                }
+            }
+            if asked {
+                st.locked_until = st.until + 3000;
+            }
+            if host.mod_screen() == Some(ID) {
+                st.close = true;
+            }
+        }
         if host.consume_click(ID, KEY_MINIMAP) {
             st.flip(host, "minimap");
             st.image = None;
@@ -1372,12 +1426,12 @@ impl Hooks for Atlas {
             for (_, store) in &mut st.spare {
                 store.broke = false;
             }
-            st.said.push("[Atlas] A map region file could not be read: it is left as it is, that part of the map is not updated".into());
+            st.said.push(format!("[Atlas] {}", lang::t("A map region file could not be read: it is left as it is, that part of the map is not updated")));
         }
         // What the screen's hooks, which cannot send, left to do.
         for line in std::mem::take(&mut st.outbox) {
             if let Err(why) = host.send_chat(&line) {
-                st.note(format!("Could not share: {why}"));
+                st.note(lang::f("Could not share: {}", &[&format!("{why}")]));
             }
         }
         for line in std::mem::take(&mut st.said) {
@@ -1474,13 +1528,13 @@ impl Hooks for Atlas {
             }
             return Flow::Continue;
         }
-        let Some(mut wp) = waypoints::parse_share(&line) else { return Flow::Continue };
+        let Some(mut wp) = waypoints::parse_share(&line).filter(|_| !locked()) else { return Flow::Continue };
         let same = |w: &Waypoint| w.pos == wp.pos && w.dim == wp.dim;
         if st.waypoints.iter().any(same) || st.inbox.iter().any(|e| same(&e.wp)) {
             return Flow::Continue;
         }
         wp.color = waypoints::COLORS[st.next_color % waypoints::COLORS.len()];
-        st.note(format!("Waypoint \"{}\" shared in chat: press M to add it", wp.name));
+        st.note(lang::f("Waypoint \"{}\" shared in chat: press M to add it", &[&wp.name]));
         let id = wp.id;
         // The oldest make room (of this sender first): the new one is always kept.
         waypoints::offer(&mut st.inbox, wp, event.sender);
@@ -1493,10 +1547,14 @@ impl Hooks for Atlas {
         event.commands.push(Command::new("atlas add <waypoint:text>"));
     }
 
-    /// `/atlas import`: takes the waypoints shared in chat. `/atlas add <name> <x> <y> <z>
-    /// [dimension]`: a waypoint at those coordinates (`~` for the player's own).
+    /// `/atlas import`: takes the waypoints shared in chat. `/atlas add <name> <~x> <~y> <~z>
+    /// [dimension]`: a waypoint that far from the player (no absolute places on this server).
     fn command(&self, host: &mut dyn ClientHost, event: &mut CommandEvent<'_>) -> Flow {
         let line = event.command.trim_start_matches('/').trim();
+        if (line.starts_with("atlas add") || line.starts_with("atlas import")) && locked() {
+            let _ = host.chat_line(Text::literal(format!("[Atlas] {}", lang::t("The map opens with the perk \"Cartographer\""))));
+            return Flow::Cancel;
+        }
         if let Some(args) = line.strip_prefix("atlas add").filter(|a| a.is_empty() || a.starts_with(' ')) {
             let Ok(mut st) = self.state.try_lock() else { return Flow::Cancel };
             let (Some(player), true) = (st.player, st.world.is_some()) else { return Flow::Cancel };
@@ -1504,13 +1562,7 @@ impl Hooks for Atlas {
                 Ok((name, pos, dim)) => {
                     let color = waypoints::COLORS[st.next_color % waypoints::COLORS.len()];
                     st.next_color = (st.next_color + 1) % waypoints::COLORS.len();
-                    let text = format!(
-                        "[Atlas] Added \"{name}\" at {} {} {} ({})",
-                        pos[0],
-                        pos[1],
-                        pos[2],
-                        waypoints::dim_label(&dim)
-                    );
+                    let text = format!("[Atlas] {}", lang::f("Added \"{}\" ({})", &[&name, &waypoints::dim_label(&dim)]));
                     st.add_waypoint(host, Waypoint::new(name, pos, color, dim));
                     text
                 }
@@ -1526,14 +1578,14 @@ impl Hooks for Atlas {
             let text = match args.trim() {
                 // Typed: all that wait.
                 "" => match st.import_all(host) {
-                    0 => "[Atlas] Nothing to import".to_string(),
-                    1 => "[Atlas] Waypoint added".to_string(),
-                    n => format!("[Atlas] {n} waypoints added"),
+                    0 => format!("[Atlas] {}", lang::t("Nothing to import")),
+                    1 => format!("[Atlas] {}", lang::t("Waypoint added")),
+                    n => format!("[Atlas] {}", lang::f("{} waypoints added", &[&n])),
                 },
                 // A line's [Import]: that line's waypoint only.
                 entry => match entry.parse().ok().and_then(|id| st.import_one(host, id)) {
-                    Some(name) => format!("[Atlas] Added \"{name}\""),
-                    None => "[Atlas] That waypoint is not waiting any more (added, dropped, or from an earlier session)".to_string(),
+                    Some(name) => format!("[Atlas] {}", lang::f("Added \"{}\"", &[&name])),
+                    None => format!("[Atlas] {}", lang::t("That waypoint is not waiting any more (added, dropped, or from an earlier session)")),
                 },
             };
             let _ = host.chat_line(Text::literal(text));
@@ -1609,6 +1661,18 @@ impl Hooks for Atlas {
             st.probe_project(host);
         }
         st.hud.compass_h = 0.0;
+        if locked() {
+            st.hud.hidden = true;
+            if st.locked_until > st.now {
+                let text = lang::t("The map opens with the perk \"Cartographer\"");
+                let tw = event.draw.text_width(text);
+                let [w, h] = event.draw.size();
+                let x = ((w - tw) / 2.0).round();
+                event.draw.fill([x - 4.0, h - 71.0, tw + 8.0, 12.0], 0x9000_0000);
+                event.draw.text(text, [x, h - 69.0], 0xFFFF_D75E, true);
+            }
+            return;
+        }
         // F1 (the game may not call this hook then at all).
         if host.hud_mode() != mod_api::HudMode::AllVisible {
             st.hud.hidden = true;
@@ -1668,6 +1732,9 @@ impl Hooks for Atlas {
         let _t = hook_timer(host, "beams");
         let Ok(st) = self.state.try_lock() else { return };
         if !st.config.beams || st.world.is_none() {
+            return;
+        }
+        if locked() {
             return;
         }
         let cam = event.view.camera;

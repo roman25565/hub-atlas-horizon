@@ -1,5 +1,6 @@
 //! "PNG" on the world map: everything explored on the shown layer of this dimension, written
 //! as one picture into the mod's data folder, a few rows a frame.
+use crate::lang;
 use mod_api::{ClientHost, ConfigPath, DATA_FILE_MAX};
 
 use crate::State;
@@ -29,24 +30,19 @@ impl State {
     /// "Exporting… 40%", while one runs.
     pub(crate) fn export_progress(&self) -> Option<String> {
         let e = self.export.as_ref()?;
-        Some(format!(
-            "Exporting {} x {} px: {}%",
-            e.frame.w,
-            e.frame.h,
-            e.png.rows() * 100 / e.frame.h.max(1)
-        ))
+        Some(lang::f("Exporting {} x {} px: {}%", &[&e.frame.w, &e.frame.h, &(e.png.rows() * 100 / e.frame.h.max(1))]))
     }
 
     /// Starts writing the shown layer's explored area, or stops the export that runs.
     pub(crate) fn start_export(&mut self) {
         if self.export.take().is_some() {
-            self.note("Export stopped".into());
+            self.note(lang::t("Export stopped").into());
             return;
         }
         let cave = if self.shown_cave() { self.band } else { None };
         let keys = self.shown().known();
         let (Some(world), Some(first)) = (self.world.clone(), keys.first().copied()) else {
-            self.note("Nothing explored here yet".into());
+            self.note(lang::t("Nothing explored here yet").into());
             return;
         };
         let (mut min, mut max) = (first, first);
@@ -57,7 +53,7 @@ impl State {
         let across = max.0 - min.0 + 1;
         let (w, h) = (across * REGION, (max.1 - min.1 + 1) * REGION);
         if across > REGIONS_MAX {
-            self.note(format!("Too wide to export: {w} blocks across (at most {})", REGIONS_MAX * REGION));
+            self.note(lang::f("Too wide to export: {} blocks across (at most {})", &[&w, &(REGIONS_MAX * REGION)]));
             return;
         }
         let mut step = 1;
@@ -81,7 +77,7 @@ impl State {
         let Some(mut e) = self.export.take() else { return };
         let layer = if self.shown_cave() { self.band } else { None };
         if layer != e.cave || !self.shown().is_open() {
-            self.note("Export stopped: the layer changed".into());
+            self.note(lang::t("Export stopped: the layer changed").into());
             return;
         }
         let f = e.frame;
@@ -125,7 +121,7 @@ impl State {
         self.tints = tints;
         e.png.strip(&e.strip);
         if e.png.len() as u64 > DATA_FILE_MAX - (1 << 20) {
-            self.note("Export stopped: the picture would be over 64 MiB".into());
+            self.note(lang::t("Export stopped: the picture would be over 64 MiB").into());
             return;
         }
         if e.png.rows() < f.h {
@@ -136,12 +132,9 @@ impl State {
         let bytes = e.png.finish();
         let written = ConfigPath::new(&path).is_ok_and(|p| host.data_files().write(&p, &bytes).is_ok());
         let text = if written {
-            format!(
-                "Map saved: horizon-mod-data/hub_atlas/{path} in the game folder ({w} x {h} px, {} KiB)",
-                bytes.len() / 1024
-            )
+            lang::f("Map saved: {} in the game folder ({} x {} px, {} KiB)", &[&format!("horizon-mod-data/hub_atlas/{path}"), &w, &h, &(bytes.len() / 1024)])
         } else {
-            format!("Could not write {path}")
+            lang::f("Could not write {}", &[&path])
         };
         self.said.push(format!("[Atlas] {text}"));
         self.notice = Some((text, self.now + 15_000));

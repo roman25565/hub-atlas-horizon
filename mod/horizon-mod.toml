@@ -1,6 +1,6 @@
 id = "hub_atlas"
 name = "Hub Atlas"
-version = "0.4.1-hub.1"
+version = "0.4.1-hub.3"
 description = "A fork of World Atlas by publicusr for one server: surface map only, no settings, radar of players only; minimap, world map, waypoints, PNG export."
 authors = ["publicusr", "roman25565"]
 license = "MIT"
@@ -14,3 +14,6 @@ capabilities = ["registries"]
 game = "26.3"
 horizon = "11cd4438f756aa5ed1fb90802dfde0cf7a9e38be"
 mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
+
+[dependencies]
+serverkeys = { version = "^0.14.1", reason = "reads the perks the server sent (client_perk_tier): the map opens with the perk Cartographer" }

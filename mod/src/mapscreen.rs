@@ -1,5 +1,6 @@
 //! The world map screen: the map itself, the bar of switches at its top, the waypoint list on
 //! its right and the status lines at its bottom, and what clicks, the wheel and keys do there.
+use crate::lang;
 use mod_api::{ClientHost, DrawContext, Flow};
 
 use crate::bubble::Edit;
@@ -54,7 +55,7 @@ const LIST_TOP: f32 = 30.0;
 
 /// A biome id in words: `minecraft:dark_forest` is "Dark Forest".
 fn biome_words(id: &str) -> String {
-    crate::radar::pretty(id)
+    crate::lang::biome(id)
 }
 
 /// The waypoint list's search box: what is typed, and whether it takes the keys.
@@ -171,15 +172,6 @@ impl State {
         let fit = (((self.gui[1] - 74.0) / ROW_H).floor().max(1.0)) as usize;
         let shown = rows.clamp(1, fit);
         ([self.gui[0] - PANEL_W - 4.0, 4.0, PANEL_W, LIST_TOP + shown as f32 * ROW_H + 2.0], shown)
-    }
-
-    /// The other dimension's name and the block there that `x`, `z` here leads to.
-    pub(crate) fn other_side(&self, x: f64, z: f64) -> Option<(&'static str, i32, i32)> {
-        match self.dim.as_str() {
-            OVERWORLD => Some(("Nether", (x / 8.0).floor() as i32, (z / 8.0).floor() as i32)),
-            NETHER => Some(("Overworld", (x * 8.0).floor() as i32, (z * 8.0).floor() as i32)),
-            _ => None,
-        }
     }
 
     /// Shows `text` over the world map for a few seconds.
@@ -320,38 +312,19 @@ impl State {
             hovered = None;
         }
 
-        // Where the player is, and what is under the cursor.
+        // What is under the cursor. No coordinates anywhere: the server hides them.
         let mut status: Vec<[f32; 4]> = Vec::new();
-        if let Some(p) = self.player {
-            let mut line = format!("You  X {}  Y {}  Z {}", p.pos[0].floor(), p.pos[1].floor(), p.pos[2].floor());
-            if let Some((name, x, z)) = self.other_side(p.pos[0], p.pos[2]) {
-                line = format!("{line}   {name}  X {x}  Z {z}");
-            }
-            let tw = draw.text_width(&line);
-            status.push([2.0, h - 27.0, tw + 8.0, 12.0]);
-            draw.fill([2.0, h - 27.0, tw + 8.0, 12.0], PANEL_BG);
-            draw.text(&line, [6.0, h - 25.0], 0xFFC8_C8C8, false);
-        }
         let [bx, bz] = self.block_at(view, mouse);
         let mut line = String::new();
         if live {
             let (x, z) = (bx.floor() as i32, bz.floor() as i32);
             let store = self.shown();
-            line = match store.column(x, z) {
-                Some((c, y, _)) if c != UNSEEN && c != crate::store::VOID => {
-                    format!("X {x}  Z {z}  Y {y}")
-                }
-                _ => format!("X {x}  Z {z}"),
-            };
             if let Some(biome) = self.legend.biome_id(store.biome(x, z)) {
-                line = format!("{line}   {}", biome_words(biome));
-            }
-            if let Some((name, x, z)) = self.other_side(bx, bz) {
-                line = format!("{line}   {name}  X {x}  Z {z}");
+                line = biome_words(biome);
             }
             if let Some(wp) = hovered.and_then(|i| self.waypoints.get(i)) {
-                line = format!("{line}   {} ({} {} {})", wp.name, wp.pos[0], wp.pos[1], wp.pos[2]);
-                tip = Some("Click: edit this waypoint".into());
+                line = if line.is_empty() { wp.name.clone() } else { format!("{line}   {}", wp.name) };
+                tip = Some(lang::t("Click: edit this waypoint").into());
             }
         } else if let Some(text) = self.tip.take() {
             // The bubble's own words for what the cursor is on.
@@ -363,7 +336,7 @@ impl State {
             draw.fill([2.0, h - 14.0, tw + 8.0, 12.0], PANEL_BG);
             draw.text(&line, [6.0, h - 12.0], 0xFFFF_FFFF, false);
         }
-        let hint = tip.unwrap_or_else(|| "Drag: move   Wheel: zoom   Right-click: waypoint   Space: me".into());
+        let hint = tip.unwrap_or_else(|| lang::t("Drag: move   Wheel: zoom   Right-click: waypoint   Space: me").into());
         let hint = fit(draw, &hint, (w - tw - 30.0).max(40.0));
         let hw = draw.text_width(&hint);
         if tw + hw + 24.0 < w {
@@ -479,7 +452,7 @@ impl State {
             "PNG",
             Hit::Export,
             self.export.is_some(),
-            "Save everything explored on this layer as a picture".into(),
+            lang::t("Save everything explored on this layer as a picture").into(),
             &mut x,
             &mut y,
         );
@@ -501,9 +474,9 @@ impl State {
         let count = self.waypoints.len();
         let (inbox, order) = self.rows();
         let title = if self.search.text.trim().is_empty() {
-            format!("Waypoints ({count})")
+            lang::f("Waypoints ({})", &[&count])
         } else {
-            format!("Waypoints ({} of {count})", order.len())
+            lang::f("Waypoints ({} of {})", &[&order.len(), &count])
         };
         draw.text(&title, [panel[0] + 4.0, panel[1] + 4.0], 0xFFFF_D75E, true);
         let right = panel[0] + panel[2];
@@ -532,25 +505,25 @@ impl State {
             draw.text("x", [clear[0] + 3.0, field[1] + 1.0], if over_clear { 0xFFFF_5555 } else { 0xFF90_9090 }, false);
             hits.push((Hit::SearchClear, clear));
             if over_clear {
-                *tip = Some("Clear the search".into());
+                *tip = Some(lang::t("Clear the search").into());
             }
         } else if focus {
             if (self.now / 300).is_multiple_of(2) {
                 draw.fill([text_x, field[1] + 1.0, 1.0, 10.0], 0xFFD0_D0D0);
             }
         } else {
-            draw.text("Search", [text_x, field[1] + 2.0], 0xFF70_7070, false);
+            draw.text(lang::t("Search"), [text_x, field[1] + 2.0], 0xFF70_7070, false);
         }
         hits.push((Hit::Search, if has_text { [field[0], field[1], field[2] - 11.0, field[3]] } else { field }));
         if over_field && !(has_text && inside(clear, mouse)) {
-            *tip = Some("Type to find waypoints by name. Esc or x: clear".into());
+            *tip = Some(lang::t("Type to find waypoints by name. Esc or x: clear").into());
         }
 
         let top = panel[1] + LIST_TOP;
         if count == 0 && self.inbox.is_empty() {
-            draw.text("Right-click the map", [panel[0] + 4.0, top + 2.0], 0xFFA0_A0A0, false);
+            draw.text(lang::t("Right-click the map"), [panel[0] + 4.0, top + 2.0], 0xFFA0_A0A0, false);
         } else if inbox.is_empty() && order.is_empty() {
-            draw.text("No waypoint by that name", [panel[0] + 4.0, top + 2.0], 0xFFA0_A0A0, false);
+            draw.text(lang::t("No waypoint by that name"), [panel[0] + 4.0, top + 2.0], 0xFFA0_A0A0, false);
         }
         let total = inbox.len() + order.len();
         // More rows than fit: a scrollbar at the right edge, the rows a little narrower.
@@ -594,19 +567,12 @@ impl State {
                 let name = fit(draw, &wp.name, row[2] - 54.0);
                 draw.text(&name, [row[0] + 13.0, y + 2.0], 0xFF9F_F0F0, false);
                 let over_add = inside(add, mouse);
-                draw.text("Add", [add[0] + 2.0, y + 2.0], if over_add { 0xFFFF_FFFF } else { 0xFF55_FFFF }, false);
+                draw.text(lang::t("Add"), [add[0] + 2.0, y + 2.0], if over_add { 0xFFFF_FFFF } else { 0xFF55_FFFF }, false);
                 draw.text("x", [delete[0] + 3.0, y + 1.0], x_color, false);
                 hits.push((Hit::Inbox(wp.id, true), [row[0], y, row[2] - 12.0, ROW_H]));
                 hits.push((Hit::Inbox(wp.id, false), delete));
                 if hot {
-                    *tip = Some(format!(
-                        "Shared in chat: {} at {} {} {} in the {}",
-                        wp.name,
-                        wp.pos[0],
-                        wp.pos[1],
-                        wp.pos[2],
-                        waypoints::dim_label(&wp.dim)
-                    ));
+                    *tip = Some(lang::f("Shared in chat: {} in the {}", &[&wp.name, &waypoints::dim_label(&wp.dim)]));
                 }
                 continue;
             }
@@ -648,21 +614,21 @@ impl State {
             hits.push((Hit::RowBeam(wp.id), beam));
             hits.push((Hit::RowDelete(wp.id), delete));
             if over_delete {
-                *tip = Some("Delete this waypoint".into());
+                *tip = Some(lang::t("Delete this waypoint").into());
             } else if over_beam {
                 let all_off = if self.config.beams { "" } else { " (all beams are off on the bar)" };
                 *tip = Some(if wp.beam {
-                    format!("Beam on: click to hide it{all_off}")
+                    format!("{}{all_off}", lang::t("Beam on: click to hide it"))
                 } else {
-                    format!("Beam off: click to show it{all_off}")
+                    format!("{}{all_off}", lang::t("Beam off: click to show it"))
                 });
             } else if hot && wp.temporary {
-                *tip = Some("Temporary: it deletes itself when you get there   Click: go there   Right-click: edit".into());
+                *tip = Some(lang::t("Temporary: it deletes itself when you get there   Click: go there   Right-click: edit").into());
             } else if hot {
                 *tip = Some(if here {
-                    "Click: go there   Right-click: rename, colour, move, hide, track, link, share".into()
+                    lang::t("Click: go there   Right-click: rename, colour, move, hide, track, link, share").into()
                 } else {
-                    format!("In the {}: click to edit", waypoints::dim_label(&wp.dim))
+                    lang::f("In the {}: click to edit", &[&waypoints::dim_label(&wp.dim)])
                 });
             }
         }
@@ -769,7 +735,7 @@ impl State {
                 if let Some(entry) = self.inbox.iter().position(|e| e.wp.id == id) {
                     let wp = self.inbox.remove(entry).wp;
                     if take {
-                        self.note(format!("Added \"{}\" ({})", wp.name, waypoints::dim_label(&wp.dim)));
+                        self.note(lang::f("Added \"{}\" ({})", &[&wp.name, &waypoints::dim_label(&wp.dim)]));
                         self.add_waypoint(host, wp);
                     }
                 }
@@ -895,13 +861,7 @@ mod tests {
     }
 
     #[test]
-    fn the_other_dimension_is_an_eighth_or_eight_times() {
-        let mut st = State { dim: OVERWORLD.into(), ..State::default() };
-        assert_eq!(st.other_side(-17.0, 800.9), Some(("Nether", -3, 100)));
-        st.dim = NETHER.into();
-        assert_eq!(st.other_side(-3.5, 100.0), Some(("Overworld", -28, 800)));
-        st.dim = "minecraft:the_end".into();
-        assert_eq!(st.other_side(1.0, 1.0), None);
+    fn a_biome_reads_as_words() {
         assert_eq!(biome_words("minecraft:dark_forest"), "Dark Forest");
     }
 }

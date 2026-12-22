@@ -1,8 +1,9 @@
 //! The waypoint bubble: a small panel above the spot it is about, pointing down at it. It asks
-//! for a name, the exact X Y Z, a colour, and whether the waypoint has a beam and is temporary;
+//! for a name, a colour, and whether the waypoint has a beam and is temporary;
 //! for an existing one it also carries its actions (move here, hide, track, link, share, delete).
 //! The square at the end of the colours' row shows the waypoint's icon; a click there opens the
 //! icon picker beside the bubble.
+use crate::lang;
 use mod_api::{ClientHost, DrawContext, Flow};
 
 use crate::gfx::{self, POINTER, argb, inside};
@@ -11,14 +12,13 @@ use crate::waypoints::{self, COLORS, NAME_MAX, Waypoint};
 use crate::{KEY_WAYPOINT, KEY_WAYPOINT_TEMP, State, TEST, Ui, block_of};
 
 const W: f32 = 176.0;
-const NEW_H: f32 = 72.0;
-const EDIT_H: f32 = 101.0;
+const NEW_H: f32 = 55.0;
+const EDIT_H: f32 = 84.0;
 const SWATCH: f32 = 11.0;
-/// The top of each row, from the panel's top: name, X Y Z, colours, switches, actions.
-const ROW_XYZ: f32 = 22.0;
-const ROW_COLORS: f32 = 39.0;
-const ROW_SWITCHES: f32 = 55.0;
-const ROW_ACTIONS: f32 = 71.0;
+/// The top of each row, from the panel's top: name, colours, switches, actions.
+const ROW_COLORS: f32 = 22.0;
+const ROW_SWITCHES: f32 = 38.0;
+const ROW_ACTIONS: f32 = 54.0;
 /// The square at the end of the colours' row: the icon, a click away from the picker.
 const ICON_SLOT: f32 = 13.0;
 /// The icon picker's size, GUI pixels, and its gap from the bubble.
@@ -52,17 +52,9 @@ const SWITCHES: [Switch; 2] = [Switch::Beam, Switch::Temporary];
 pub struct Edit {
     pub name: String,
     pub color: usize,
-    /// Where the waypoint is (an existing one's place until a typed one is saved): the bubble
+    /// Where the waypoint is : the bubble
     /// points at it.
     pub pos: [i32; 3],
-    /// The X, Y and Z fields as typed.
-    pub xyz: [String; 3],
-    /// The field that takes typing: 0 the name, 1 to 3 X, Y, Z.
-    pub focus: usize,
-    /// The focused coordinate field was just entered: the first key typed replaces it.
-    fresh: bool,
-    /// Enter was pressed with a field that is no number: those show red.
-    tried: bool,
     pub beam: bool,
     pub temporary: bool,
     /// The icon id (`Waypoint::icon`).
@@ -74,7 +66,7 @@ pub struct Edit {
     /// The waypoint being edited, by its id (`Waypoint::id`); none for a new one. Not by its
     /// place in the list: a death or a reached temporary waypoint can move it while open.
     pub target: Option<u64>,
-    /// Whether the name or a coordinate was typed in since the bubble opened.
+    /// Whether the name was typed in since the bubble opened.
     pub typed: bool,
     /// Whether the name was: an untouched one is not written back (a death renamed by a newer
     /// one keeps its new name).
@@ -89,10 +81,6 @@ impl Edit {
             name: String::new(),
             color,
             pos,
-            xyz: pos.map(|v| v.to_string()),
-            focus: 0,
-            fresh: false,
-            tried: false,
             beam: true,
             temporary: false,
             icon: String::new(),
@@ -118,58 +106,18 @@ impl Edit {
         }
     }
 
-    /// Moves the bubble's waypoint to `pos`, fields and all.
-    pub fn place(&mut self, pos: [i32; 3]) {
-        self.pos = pos;
-        self.xyz = pos.map(|v| v.to_string());
-    }
-
-    /// The typed X Y Z, when all three are numbers.
-    pub fn coords(&self) -> Option<[i32; 3]> {
-        Some([
-            waypoints::parse_field(&self.xyz[0], 0)?,
-            waypoints::parse_field(&self.xyz[1], 1)?,
-            waypoints::parse_field(&self.xyz[2], 2)?,
-        ])
-    }
-
     pub fn type_char(&mut self, c: char) {
-        if self.focus == 0 {
-            if waypoints::allowed_char(c) && self.name.chars().count() < NAME_MAX {
-                self.name.push(c);
-                self.typed = true;
-                self.named = true;
-            }
-            return;
-        }
-        let field = &mut self.xyz[self.focus - 1];
-        if self.fresh && (c.is_ascii_digit() || c == '-') {
-            field.clear();
-        }
-        if waypoints::field_takes(field, c) {
-            field.push(c);
-            self.fresh = false;
+        if waypoints::allowed_char(c) && self.name.chars().count() < NAME_MAX {
+            self.name.push(c);
             self.typed = true;
+            self.named = true;
         }
     }
 
     fn backspace(&mut self) {
-        if self.focus == 0 {
-            self.name.pop();
-            self.named = true;
-        } else if self.fresh {
-            self.xyz[self.focus - 1].clear();
-        } else {
-            self.xyz[self.focus - 1].pop();
-        }
-        self.fresh = false;
+        self.name.pop();
+        self.named = true;
         self.typed = true;
-    }
-
-    /// Focuses field `focus` (0 the name, 1 to 3 X Y Z).
-    fn focus_on(&mut self, focus: usize) {
-        self.focus = focus % 4;
-        self.fresh = self.focus > 0;
     }
 }
 
@@ -183,12 +131,6 @@ pub struct Bubble {
 
 fn field(panel: [f32; 4]) -> [f32; 4] {
     [panel[0] + 5.0, panel[1] + 5.0, panel[2] - 10.0, 14.0]
-}
-
-/// The X, Y or Z field (`axis` 0 to 2): a letter, then the box.
-fn coord_field(panel: [f32; 4], axis: usize) -> [f32; 4] {
-    let group = ((panel[2] - 10.0 - 10.0) / 3.0).floor();
-    [panel[0] + 5.0 + axis as f32 * (group + 5.0) + 8.0, panel[1] + ROW_XYZ, group - 8.0, 12.0]
 }
 
 fn swatch(panel: [f32; 4], index: usize) -> [f32; 4] {
@@ -315,27 +257,21 @@ impl State {
     /// An action's label and the status line's words for it, and whether it can be used.
     fn action_words(&self, act: Act, w: &Waypoint) -> (&'static str, String, bool) {
         match act {
-            Act::Move => ("Move here", "Move this waypoint to where you stand".into(), true),
-            Act::Hide if w.hidden => ("Show", "Show it on the maps and in the world again".into(), true),
-            Act::Hide => ("Hide", "Keep it in the list, off the maps and the world".into(), true),
-            Act::Track if w.tracked => ("Untrack", "Stop the direction arrow".into(), true),
-            Act::Track => ("Track", "Point the direction arrow at the top of the screen to it".into(), true),
+            Act::Move => (lang::t("Move here"), lang::t("Move this waypoint to where you stand").into(), true),
+            Act::Hide if w.hidden => (lang::t("Show"), lang::t("Show it on the maps and in the world again").into(), true),
+            Act::Hide => (lang::t("Hide"), lang::t("Keep it in the list, off the maps and the world").into(), true),
+            Act::Track if w.tracked => (lang::t("Untrack"), lang::t("Stop the direction arrow").into(), true),
+            Act::Track => (lang::t("Track"), lang::t("Point the direction arrow at the top of the screen to it").into(), true),
             Act::Link => match waypoints::linked(w.pos, &w.dim) {
-                Some((p, dim)) => (
-                    "Link",
-                    format!(
-                        "Create linked waypoint in the {} at {} {} {} (portal planning)",
-                        waypoints::dim_label(dim),
-                        p[0],
-                        p[1],
-                        p[2]
-                    ),
+                Some((_, dim)) => (
+                    lang::t("Link"),
+                    lang::f("Create linked waypoint in the {} (portal planning)", &[&waypoints::dim_label(dim)]),
                     true,
                 ),
-                None => ("Link", "Only between the Overworld and the Nether".into(), false),
+                None => (lang::t("Link"), lang::t("Only between the Overworld and the Nether").into(), false),
             },
-            Act::Share => ("Share", format!("Send to chat: {}", waypoints::share_line(w)), true),
-            Act::Delete => ("Delete", "Delete this waypoint".into(), true),
+            Act::Share => (lang::t("Share"), lang::t("Send this waypoint to the chat").into(), true),
+            Act::Delete => (lang::t("Delete"), lang::t("Delete this waypoint").into(), true),
         }
     }
 
@@ -343,13 +279,13 @@ impl State {
     fn switch_words(&self, switch: Switch, edit: &Edit) -> (&'static str, String) {
         let all_off = if self.config.beams { "" } else { " (all beams are off on the map's bar)" };
         match (switch, edit.beam, edit.temporary) {
-            (Switch::Beam, true, _) => ("Beam: On", format!("Beam on: a coloured beam stands here in the world. Click to hide it{all_off}")),
-            (Switch::Beam, false, _) => ("Beam: Off", format!("Beam off: no beam in the world for this one. Click to show it{all_off}")),
+            (Switch::Beam, true, _) => (lang::t("Beam: On"), format!("{}{all_off}", lang::t("Beam on: a coloured beam stands here in the world. Click to hide it"))),
+            (Switch::Beam, false, _) => (lang::t("Beam: Off"), format!("{}{all_off}", lang::t("Beam off: no beam in the world for this one. Click to show it"))),
             (Switch::Temporary, _, true) => {
-                ("Temporary: On", "Temporary: it deletes itself when you get within 3 blocks of it".into())
+                (lang::t("Temporary: On"), lang::t("Temporary: it deletes itself when you get within 3 blocks of it").into())
             }
             (Switch::Temporary, _, false) => {
-                ("Temporary: Off", "Make it temporary: it deletes itself when you get there".into())
+                (lang::t("Temporary: Off"), lang::t("Make it temporary: it deletes itself when you get there").into())
             }
         }
     }
@@ -367,7 +303,7 @@ impl State {
         } else {
             // Nothing was aimed at: a plain box that says where the waypoint goes.
             gfx::bubble(draw, p, None);
-            let words = "Where you stand";
+            let words = lang::t("Where you stand");
             let tw = draw.text_width(words);
             let x = (p[0] + (p[2] - tw) / 2.0).round();
             draw.fill([x - 4.0, p[1] + p[3], tw + 8.0, 11.0], gfx::BUBBLE_BG);
@@ -377,9 +313,9 @@ impl State {
         let blink = !picking && (self.now / 300).is_multiple_of(2);
         let mut tip_line = None;
 
-        // The name, as a vanilla text box: white rimmed in focus, grey rimmed out of it.
+        // The name, as a vanilla text box; it always takes the typing.
         let f = field(p);
-        draw.fill(f, if edit.focus == 0 { 0xFFFF_FFFF } else { 0xFFA0_A0A0 });
+        draw.fill(f, 0xFFFF_FFFF);
         draw.fill([f[0] + 1.0, f[1] + 1.0, f[2] - 2.0, f[3] - 2.0], 0xFF00_0000);
         let (tx, ty) = (f[0] + 4.0, f[1] + 3.0);
         let shown = if edit.name.is_empty() { self.default_name() } else { edit.name.clone() };
@@ -389,48 +325,12 @@ impl State {
             shown.remove(0);
         }
         draw.text(&shown, [tx, ty], if edit.name.is_empty() { 0xFF70_7070 } else { 0xFFE0_E0E0 }, false);
-        if edit.focus == 0 && blink {
+        if blink {
             let cx = tx + if edit.name.is_empty() { 0.0 } else { draw.text_width(&shown) };
             draw.fill([cx, ty - 1.0, 1.0, 10.0], 0xFFD0_D0D0);
         }
         if inside(f, mouse) {
-            tip_line = Some("The name: type it".to_string());
-        }
-
-        // X Y Z.
-        for axis in 0..3 {
-            let r = coord_field(p, axis);
-            let text = &edit.xyz[axis];
-            let focused = edit.focus == axis + 1;
-            let bad = waypoints::parse_field(text, axis).is_none() && (edit.tried || !focused);
-            let rim = match (bad, focused) {
-                (true, _) => 0xFFFF_5555,
-                (false, true) => 0xFFFF_FFFF,
-                (false, false) => 0xFFA0_A0A0,
-            };
-            draw.text(["X", "Y", "Z"][axis], [r[0] - 7.0, r[1] + 2.0], 0xFFC8_C8D8, false);
-            draw.fill(r, rim);
-            draw.fill([r[0] + 1.0, r[1] + 1.0, r[2] - 2.0, r[3] - 2.0], 0xFF00_0000);
-            let mut shown = text.clone();
-            while !shown.is_empty() && draw.text_width(&shown) > r[2] - 6.0 {
-                shown.remove(0);
-            }
-            let tw = draw.text_width(&shown);
-            if focused && edit.fresh && !picking && !shown.is_empty() {
-                // Entered, not typed in yet: all of it is selected, as a vanilla box shows it.
-                draw.fill([r[0] + 3.0, r[1] + 2.0, tw + 1.0, 8.0], 0xFF00_00C0);
-            }
-            draw.text(&shown, [r[0] + 3.0, r[1] + 2.0], if bad { 0xFFFF_8080 } else { 0xFFE0_E0E0 }, false);
-            if focused && !edit.fresh && blink {
-                draw.fill([r[0] + 3.0 + tw, r[1] + 1.0, 1.0, 10.0], 0xFFD0_D0D0);
-            }
-            if inside(r, mouse) {
-                tip_line = Some(if bad {
-                    "Not a number: type a whole number (a minus in front for below zero)".to_string()
-                } else {
-                    format!("{}: click and type it. Tab: next field, Enter: save", ["X", "Y", "Z"][axis])
-                });
-            }
+            tip_line = Some(lang::t("The name: type it").to_string());
         }
 
         // The colours.
@@ -453,9 +353,9 @@ impl State {
         gfx::waypoint_icon(draw, &look, [slot[0] + slot[2] / 2.0, slot[1] + slot[3] / 2.0], 4.0, false);
         if hot {
             tip_line = Some(if picking {
-                "Icon: click to close the picker".to_string()
+                lang::t("Icon: click to close the picker").to_string()
             } else {
-                "Icon: click to choose a shape, an item or a mob's face".to_string()
+                lang::t("Icon: click to choose a shape, an item or a mob's face").to_string()
             });
         }
 
@@ -499,7 +399,7 @@ impl State {
             let rgb = COLORS.get(edit.color).copied().unwrap_or(look.color);
             picker.draw(draw, rect, mouse_raw, host, rgb);
             if inside(rect, mouse_raw) {
-                tip_line = Some("Click: this icon   Type: search   Enter: the first found   Esc: close".to_string());
+                tip_line = Some(lang::t("Click: this icon   Type: search   Enter: the first found   Esc: close").to_string());
             }
         }
         self.tip = tip_line;
@@ -508,16 +408,11 @@ impl State {
     /// Ends the dialog: back to the map it came from, else the screen closes. With `save`, a
     /// typed place that is not three numbers is not taken: false then, and the bubble stays.
     pub(crate) fn finish_edit(&mut self, host: &dyn ClientHost, save: bool) -> bool {
-        if save && let Ui::Edit(edit) = &mut self.ui && edit.coords().is_none() {
-            edit.tried = true;
-            edit.focus_on((0..3).find(|a| waypoints::parse_field(&edit.xyz[*a], *a).is_none()).map_or(0, |a| a + 1));
-            return false;
-        }
         let Ui::Edit(edit) = std::mem::take(&mut self.ui) else { return true };
         if save {
             let name = waypoints::clean(edit.name.trim());
             let name = if name.is_empty() { self.default_name() } else { name };
-            let pos = edit.coords().unwrap_or(edit.pos);
+            let pos = edit.pos;
             match edit.target {
                 Some(_) => {
                     self.store_edit(&edit, name, pos);
@@ -571,7 +466,7 @@ impl State {
                 let pos = block_of(p.pos);
                 self.waypoints[index].pos = pos;
                 self.waypoints[index].dim = self.dim.clone();
-                self.note(format!("Moved \"{}\" to {} {} {}", wp.name, pos[0], pos[1], pos[2]));
+                self.note(lang::f("\"{}\" is where you stand now", &[&wp.name]));
             }
             Act::Hide => {
                 self.waypoints[index].hidden = !wp.hidden;
@@ -591,18 +486,11 @@ impl State {
                 if !self.waypoints.iter().any(|w| w.dim == dim && w.pos == pos) {
                     self.waypoints.push(Waypoint::new(wp.name.clone(), pos, wp.color, dim));
                 }
-                self.note(format!(
-                    "Linked waypoint \"{}\" in the {} at {} {} {}",
-                    wp.name,
-                    waypoints::dim_label(dim),
-                    pos[0],
-                    pos[1],
-                    pos[2]
-                ));
+                self.note(lang::f("Linked waypoint \"{}\" in the {}", &[&wp.name, &waypoints::dim_label(dim)]));
             }
             Act::Share => {
                 self.outbox.push(waypoints::share_line(&wp));
-                self.note(format!("Shared \"{}\" to chat", wp.name));
+                self.note(lang::f("Shared \"{}\" to chat", &[&wp.name]));
             }
             Act::Delete => {
                 self.waypoints.remove(index);
@@ -647,12 +535,6 @@ impl State {
             if let Ui::Edit(edit) = &mut self.ui {
                 edit.picker = Some(Box::new(Picker::new(&edit.icon)));
             }
-            return;
-        }
-        // A field takes the typing.
-        let clicked = (0..4).find(|i| inside(if *i == 0 { field(panel) } else { coord_field(panel, i - 1) }, mouse));
-        if let (Some(i), Ui::Edit(edit)) = (clicked, &mut self.ui) {
-            edit.focus_on(i);
             return;
         }
         let picked = (0..COLORS.len()).find(|i| {
@@ -701,7 +583,7 @@ impl State {
             } else if let (Ui::Edit(edit), Some(w)) = (&mut self.ui, self.waypoints.iter().find(|w| w.id == id))
                 && act == Act::Move
             {
-                edit.place(w.pos);
+                edit.pos = w.pos;
             }
             return;
         }
@@ -709,16 +591,12 @@ impl State {
             // A click outside keeps what was typed for an existing waypoint (a place only when
             // it is three numbers), drops a new one.
             let keep = target.is_some() && matches!(&self.ui, Ui::Edit(e) if e.typed);
-            if keep && let Ui::Edit(edit) = &mut self.ui && edit.coords().is_none() {
-                edit.place(edit.pos);
-            }
             self.finish_edit(host, keep);
         }
     }
 
     pub(crate) fn edit_key(&mut self, host: &dyn ClientHost, key: &str) -> Flow {
         let short = key.strip_prefix("key.keyboard.").unwrap_or(key);
-        let back = host.modifiers().shift();
         let Ui::Edit(edit) = &mut self.ui else { return Flow::Continue };
         // The open picker takes the keys it knows; Escape closes it before the bubble.
         if let Some(picker) = edit.picker.as_mut() {
@@ -752,19 +630,13 @@ impl State {
                 self.finish_edit(host, false);
             }
             "backspace" => edit.backspace(),
-            "tab" => {
-                let next = if back { edit.focus + 3 } else { edit.focus + 1 };
-                edit.focus_on(next);
-            }
             "delete" => {
                 if let Some(id) = edit.target
-                    && edit.focus == 0
                 {
                     self.act(host, id, Act::Delete);
                     self.ui = Ui::Map;
                 }
             }
-            "minus" | "keypad.subtract" if TEST => edit.type_char('-'),
             _ if TEST && short.len() == 1 => {
                 if let Some(c) = short.chars().next() {
                     edit.type_char(c);
@@ -799,36 +671,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_fields_take_numbers_only() {
-        let mut e = Edit::new([10, 64, -5], 0, true);
-        assert_eq!(e.coords(), Some([10, 64, -5]));
-        e.type_char('B');
-        assert_eq!(e.name, "B");
-        // Entered with Tab: the first key replaces the field.
-        e.focus_on(1);
-        for c in "-12x3".chars() {
-            e.type_char(c);
-        }
-        assert_eq!(e.xyz[0], "-123");
-        e.focus_on(2);
-        e.backspace();
-        assert_eq!(e.xyz[1], "", "a fresh field clears");
-        assert_eq!(e.coords(), None, "an empty field is never saved");
-        e.type_char('-');
-        assert_eq!(e.coords(), None);
-        e.type_char('7');
-        e.type_char('-');
-        assert_eq!(e.coords(), Some([-123, -7, -5]));
-        e.focus_on(3);
-        e.type_char('a');
-        assert_eq!(e.xyz[2], "-5", "a letter leaves a fresh field as it was");
-        e.focus_on(4);
-        assert_eq!(e.focus, 0, "Tab past Z is the name again");
-        e.place([1, 2, 3]);
-        assert_eq!(e.xyz, ["1", "2", "3"]);
-    }
-
-    #[test]
     fn an_open_bubble_keeps_its_waypoint_when_the_list_moves() {
         use crate::waypoints::{Kind, OVERWORLD, add_death};
         let mut st = State { dim: OVERWORLD.into(), ..State::default() };
@@ -838,7 +680,6 @@ mod tests {
         st.waypoints = vec![a.clone(), old.clone(), b.clone()];
         let mut edit = Edit::of(&st.waypoints[2]);
         for c in "Base".chars() {
-            edit.focus = 0;
             edit.type_char(c);
         }
         edit.color = 3;
@@ -876,8 +717,6 @@ mod tests {
     #[test]
     fn the_rows_fit_the_bubble() {
         let p = [0.0, 0.0, W, EDIT_H];
-        let last = coord_field(p, 2);
-        assert!(last[0] + last[2] <= W - 5.0, "{last:?}");
         assert!(swatch(p, COLORS.len() - 1)[0] + SWATCH < icon_slot(p)[0] - 2.0);
         assert_eq!(switch(p, 1)[0] + switch(p, 1)[2], W - 5.0);
         assert!(switch(p, 0)[1] + 12.0 <= NEW_H - 5.0);
