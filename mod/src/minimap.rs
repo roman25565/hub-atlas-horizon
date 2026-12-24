@@ -459,7 +459,7 @@ impl State {
     /// nothing is carried over from the last frame and labels don't push each other about.
     pub(crate) fn draw_labels(&self, host: &dyn ClientHost, draw: &mut dyn DrawContext) {
         use mod_api::client::hud_layout::PoseOp;
-        use mod_api::{GuiDraw, Text};
+        use mod_api::GuiDraw;
         let [w, _] = draw.size();
         let scale = host.gui_scale().unwrap_or(2).max(1) as f32;
         let font = crate::label_font(self.gui[1], scale);
@@ -493,13 +493,7 @@ impl State {
             let left = -(width / 2);
             list.push(GuiDraw::Fill { x0: left - 2, y0: -2, x1: left + width + 2, y1: 9, color: 0x5000_0000 });
             icon.paint(&mut list, left, 3, wp.tracked);
-            list.push(GuiDraw::Text {
-                text: Text::literal(text),
-                x: left + icon.width + 2,
-                y: 0,
-                color: 0xFFFF_FFFF,
-                shadow: false,
-            });
+            list.push(crate::words!(text, left + icon.width + 2));
             list.push(GuiDraw::Pop);
             later.push((icon, origin, left, wp.tracked));
         }

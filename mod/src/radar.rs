@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use mod_api::{ClientHost, DrawContext, EntityTypeKey, Identifier, ItemKey, LevelRef};
 
 use crate::gfx;
-use crate::{Config, State};
+use crate::{AtlasConfig, State};
 
 /// Blocks either side of the player that are looked at, and up and down.
 const REACH: f64 = 96.0;
@@ -35,7 +35,7 @@ pub enum Class {
     Hostile,
     Passive,
     Player,
-    Item,
+    ItemKind,
 }
 
 impl Class {
@@ -44,16 +44,16 @@ impl Class {
             Class::Hostile => 0xFF4040,
             Class::Passive => 0x50E050,
             Class::Player => 0xFFFFFF,
-            Class::Item => 0xFFE040,
+            Class::ItemKind => 0xFFE040,
         }
     }
 
-    fn shown(self, cfg: &Config) -> bool {
+    fn shown(self, cfg: &AtlasConfig) -> bool {
         match self {
             Class::Hostile => cfg.hostile,
             Class::Passive => cfg.passive,
             Class::Player => cfg.players,
-            Class::Item => cfg.items,
+            Class::ItemKind => cfg.items,
         }
     }
 }
@@ -84,7 +84,7 @@ pub fn classify(id: &str) -> Option<Class> {
     if path == "player" {
         Some(Class::Player)
     } else if path == "item" {
-        Some(Class::Item)
+        Some(Class::ItemKind)
     } else if HOSTILE.contains(&path) {
         Some(Class::Hostile)
     } else if THINGS.contains(&path) || path.ends_with("_boat") || path.ends_with("_raft") {
@@ -135,7 +135,7 @@ impl Radar {
         level: LevelRef,
         pos: [f64; 3],
         own: u32,
-        cfg: &Config,
+        cfg: &AtlasConfig,
         cave: bool,
     ) {
         self.calls = 0;
@@ -174,13 +174,13 @@ impl Radar {
             }
             self.calls += 1;
             let Some(at) = entity.position(host) else { continue };
-            let name = if matches!(class, Class::Player | Class::Item) {
+            let name = if matches!(class, Class::Player | Class::ItemKind) {
                 self.calls += 1;
                 entity.name(host).unwrap_or_else(|| type_name.clone())
             } else {
                 type_name.clone()
             };
-            if class == Class::Item {
+            if class == Class::ItemKind {
                 icon = match self.items.get(&name) {
                     Some(known) => *known,
                     None => {
@@ -286,7 +286,7 @@ impl State {
         let icons = self.config.icons;
         let mut drawn = 0;
         // Items under mobs under players.
-        for class in [Class::Item, Class::Passive, Class::Hostile, Class::Player] {
+        for class in [Class::ItemKind, Class::Passive, Class::Hostile, Class::Player] {
             for blip in self.radar.blips.iter().filter(|b| b.class == class) {
                 let far = (0..3).any(|i| (blip.to[i] - blip.from[i]).abs() > crate::TELEPORT);
                 let t = if far { 1.0 } else { partial };
@@ -304,7 +304,7 @@ impl State {
                     });
                     drawn += 1;
                     reach = fw.max(fh) / 2.0 + 1.0;
-                } else if class == Class::Item {
+                } else if class == Class::ItemKind {
                     // The item's own icon when its id is known, else a plain small tile.
                     let side = (size * 4.0 + 2.0).round();
                     let snap = |v: f32| (v * self.scale).round() / self.scale;
@@ -340,7 +340,7 @@ mod tests {
         assert_eq!(classify("minecraft:zombie"), Some(Class::Hostile));
         assert_eq!(classify("minecraft:cow"), Some(Class::Passive));
         assert_eq!(classify("minecraft:player"), Some(Class::Player));
-        assert_eq!(classify("minecraft:item"), Some(Class::Item));
+        assert_eq!(classify("minecraft:item"), Some(Class::ItemKind));
         assert_eq!(classify("minecraft:arrow"), None);
         assert_eq!(classify("minecraft:oak_boat"), None);
         assert_eq!(classify("somemod:deer"), Some(Class::Passive));

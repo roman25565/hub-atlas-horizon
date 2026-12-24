@@ -218,11 +218,11 @@ mod tests {
 
     /// A plain inflate for the fixed code, to read back what `deflate_block` wrote.
     fn inflate(data: &[u8]) -> Vec<u8> {
-        struct Reader<'a> {
+        struct PngReader<'a> {
             data: &'a [u8],
             at: usize,
         }
-        impl Reader<'_> {
+        impl PngReader<'_> {
             fn bit(&mut self) -> u32 {
                 let b = u32::from(self.data[self.at / 8] >> (self.at % 8) & 1);
                 self.at += 1;
@@ -235,7 +235,7 @@ mod tests {
                 (0..n).fold(0, |v, _| v << 1 | self.bit())
             }
         }
-        let mut r = Reader { data, at: 0 };
+        let mut r = PngReader { data, at: 0 };
         let mut out = Vec::new();
         loop {
             let last = r.bits(1);

@@ -57,7 +57,7 @@ pub enum Icon {
     Default,
     Shape(Shape),
     /// A full item id, `minecraft:ender_pearl`.
-    Item(String),
+    ItemKind(String),
     /// A face: its place in `faces::FACES`.
     Mob(usize),
 }
@@ -79,7 +79,7 @@ pub fn parse(id: &str) -> Icon {
         return SHAPES.iter().find(|s| s.0 == name).map_or(Icon::Default, |s| Icon::Shape(s.2));
     }
     if let Some(item) = id.strip_prefix("item:") {
-        return full_id(item).map_or(Icon::Default, Icon::Item);
+        return full_id(item).map_or(Icon::Default, Icon::ItemKind);
     }
     if let Some(mob) = id.strip_prefix("mob:") {
         // The faces are vanilla's mobs.
@@ -97,7 +97,7 @@ pub fn id_of(icon: &Icon) -> String {
         Icon::Shape(shape) => {
             format!("shape:{}", SHAPES.iter().find(|s| s.2 == *shape).map_or("diamond", |s| s.0))
         }
-        Icon::Item(id) => format!("item:{id}"),
+        Icon::ItemKind(id) => format!("item:{id}"),
         Icon::Mob(index) => format!("mob:minecraft:{}", FACES[*index].name),
     }
 }
@@ -212,17 +212,17 @@ fn design(shape: Shape, side: usize) -> &'static [&'static str] {
 
 /// A shape's texels, `w` x `h`, one byte each as the patterns have them.
 #[derive(Debug, PartialEq, Eq)]
-pub struct Pattern {
+pub struct Stencil {
     pub w: usize,
     pub h: usize,
     pub cells: Vec<u8>,
 }
 
 /// Shape `shape` about `side` texels wide.
-pub fn pattern(shape: Shape, side: usize) -> Pattern {
+pub fn pattern(shape: Shape, side: usize) -> Stencil {
     let side = side.max(5) | 1;
     let r = (side / 2) as i32;
-    let worked = |f: &dyn Fn(i32, i32) -> bool| Pattern {
+    let worked = |f: &dyn Fn(i32, i32) -> bool| Stencil {
         w: side,
         h: side,
         cells: (0..side * side)
@@ -245,7 +245,7 @@ pub fn pattern(shape: Shape, side: usize) -> Pattern {
                     cells[y * w + x] = b;
                 }
             }
-            Pattern { w, h: rows.len(), cells }
+            Stencil { w, h: rows.len(), cells }
         }
     }
 }
@@ -292,7 +292,7 @@ pub type Run = (i32, i32, i32, u32);
 
 /// Pattern `pat` with its rim (and ring) as runs of texels in a grid `pad` texels bigger on
 /// every side than the pattern, `pad` being 1, 2 when tracked. Answers the grid's size.
-pub fn paint(pat: &Pattern, style: Style) -> ([i32; 2], Vec<Run>) {
+pub fn paint(pat: &Stencil, style: Style) -> ([i32; 2], Vec<Run>) {
     let pad = 1 + usize::from(style.tracked);
     let (gw, gh) = (pat.w + 2 * pad, pat.h + 2 * pad);
     let mut cell = vec![b'.'; gw * gh];
@@ -516,7 +516,7 @@ pub fn reach(wp: &Waypoint, half: f32) -> f32 {
     let shape = |shape: Shape| (fit(shape, room, t) as i32 + 2) * t / 2 + ring;
     let px = match look(wp) {
         Icon::Shape(sh) => shape(sh),
-        Icon::Item(id) if item_key(&id).is_some() => 16 * ((room + 4) / 16).max(1) / 2 + t + ring,
+        Icon::ItemKind(id) if item_key(&id).is_some() => 16 * ((room + 4) / 16).max(1) / 2 + t + ring,
         Icon::Mob(index) => {
             let face = &FACES[index];
             let most = f32::from(face.w.max(face.h));
@@ -538,7 +538,7 @@ fn draw_icon(draw: &mut dyn DrawContext, icon: &Icon, at: [f32; 2], room: i32, t
             shape_at(draw, *shape, at, room, t, s, style);
             true
         }
-        Icon::Item(id) => item_key(id).is_some_and(|key| item_at(draw, key, at, room, t, s, style)),
+        Icon::ItemKind(id) => item_key(id).is_some_and(|key| item_at(draw, key, at, room, t, s, style)),
         Icon::Mob(index) => face_at(draw, *index, at, room, t, s, style),
         Icon::Default => false,
     };
@@ -559,7 +559,7 @@ pub struct LabelIcon {
 
 enum LabelWhat {
     Shape([i32; 2], Vec<Run>),
-    Item(ItemKey, i32),
+    ItemKind(ItemKey, i32),
     /// Its place in `FACES`, size in label units, texels a unit, and its rim's colour.
     Face(usize, [i32; 2], f32, u32),
 }
@@ -571,10 +571,10 @@ impl LabelIcon {
         let ring = 2 * i32::from(wp.tracked);
         match look(wp) {
             // An item's sixteen texels are sharp only at two screen pixels a unit or more.
-            Icon::Item(id) if font >= 2.0 => {
+            Icon::ItemKind(id) if font >= 2.0 => {
                 if let Some(key) = item_key(&id) {
                     let side = (16.0 / font).round() as i32;
-                    return Self { width: side + ring, what: LabelWhat::Item(key, side) };
+                    return Self { width: side + ring, what: LabelWhat::ItemKind(key, side) };
                 }
             }
             Icon::Mob(index) => {
@@ -615,7 +615,7 @@ impl LabelIcon {
                     fill(list, [x + rx, top + ry, w, 1], c);
                 }
             }
-            LabelWhat::Item(_, side) => {
+            LabelWhat::ItemKind(_, side) => {
                 if tracked {
                     ring(list, [x + pad, mid - side / 2, *side, *side]);
                 }
@@ -637,7 +637,7 @@ impl LabelIcon {
         let at = |ux: i32, uy: i32| [origin[0] + ux as f32 * k, origin[1] + uy as f32 * k];
         match &self.what {
             LabelWhat::Shape(..) => {}
-            LabelWhat::Item(key, side) => {
+            LabelWhat::ItemKind(key, side) => {
                 draw.item(*key, at(x + pad, mid - side / 2), *side as f32 * k);
             }
             LabelWhat::Face(index, size, scale, _) => {
@@ -677,7 +677,7 @@ enum What {
     Default,
     Shape(Shape),
     Mob(usize),
-    Item(ItemKey),
+    ItemKind(ItemKey),
 }
 
 impl Choice {
@@ -884,7 +884,7 @@ impl Picker {
             }
             let name = host.hover_name(&ItemStack::of(key));
             let name = if name.is_empty() { crate::radar::pretty(&id) } else { name };
-            self.choices.push(Choice::new(format!("item:{id}"), name, What::Item(key)));
+            self.choices.push(Choice::new(format!("item:{id}"), name, What::ItemKind(key)));
         }
         if end > self.named {
             self.named = end;
@@ -990,7 +990,7 @@ impl Picker {
                     What::Mob(i) => {
                         face_at(draw, i, mid, room, t, s, style);
                     }
-                    What::Item(key) => {
+                    What::ItemKind(key) => {
                         draw.item(key, [cell[0] + 1.0, cell[1] + 1.0], 16.0);
                     }
                 }
@@ -1287,8 +1287,8 @@ mod tests {
         assert_eq!(parse(""), Icon::Default);
         assert_eq!(parse("shape:home"), Icon::Shape(Shape::Home));
         assert_eq!(parse("shape:nonsense"), Icon::Default);
-        assert_eq!(parse("item:minecraft:ender_pearl"), Icon::Item("minecraft:ender_pearl".into()));
-        assert_eq!(parse("item:ender_pearl"), Icon::Item("minecraft:ender_pearl".into()));
+        assert_eq!(parse("item:minecraft:ender_pearl"), Icon::ItemKind("minecraft:ender_pearl".into()));
+        assert_eq!(parse("item:ender_pearl"), Icon::ItemKind("minecraft:ender_pearl".into()));
         assert_eq!(parse("item:Not An Id"), Icon::Default);
         assert_eq!(parse("item:"), Icon::Default);
         let enderman = faces::index("enderman").unwrap();
@@ -1297,7 +1297,7 @@ mod tests {
         assert_eq!(parse("mob:minecraft:arrow"), Icon::Default);
         assert_eq!(parse("mob:othermod:enderman"), Icon::Default);
         assert_eq!(parse("whatever"), Icon::Default);
-        for icon in [Icon::Default, Icon::Shape(Shape::Skull), Icon::Item("minecraft:stone".into()), Icon::Mob(enderman)] {
+        for icon in [Icon::Default, Icon::Shape(Shape::Skull), Icon::ItemKind("minecraft:stone".into()), Icon::Mob(enderman)] {
             assert_eq!(parse(&id_of(&icon)), icon);
         }
         for (name, _, shape) in SHAPES {
@@ -1358,7 +1358,7 @@ mod tests {
         assert_eq!(p.key("key.keyboard.enter"), Reply::Chose("item:minecraft:ender_pearl".into()));
     }
 
-    fn ascii(pat: &Pattern, style: Style) -> Vec<String> {
+    fn ascii(pat: &Stencil, style: Style) -> Vec<String> {
         let ([w, h], runs) = paint(pat, style);
         let mut rows = vec![vec!['.'; w as usize]; h as usize];
         for (x, y, n, c) in runs {

@@ -21,7 +21,7 @@ pub enum Hit {
     Mode(Mode),
     /// An on/off setting, by its key.
     Toggle(&'static str),
-    Overlay(usize),
+    OnOverlay(usize),
     Export,
     /// The list's panel, where it has nothing else.
     Panel,
@@ -686,7 +686,7 @@ impl State {
             }
             Some(Hit::Toggle(key)) => self.flip(host, key),
             // Server build (hub): overlays stay off.
-            Some(Hit::Overlay(_)) => {}
+            Some(Hit::OnOverlay(_)) => {}
             Some(Hit::Export) => self.start_export(),
             Some(Hit::Explore(which)) => {
                 let ex = &mut self.explore;

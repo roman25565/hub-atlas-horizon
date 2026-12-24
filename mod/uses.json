@@ -1,11 +1,7 @@
 {
   "schema": 1,
-  "made_for": "11cd4438f756aa5ed1fb90802dfde0cf7a9e38be",
+  "made_for": "fe2aeab55844548807f4d4569ef6d4eae54906b1",
   "entries": [
-    {
-      "id": "assoc:wire::Wire::MIN",
-      "hash": "2186e8a6e29a268eb92294a49dc1dfe3"
-    },
     {
       "id": "capability:registries",
       "hash": "2d511d9adee14cb3f84921d93b664c15"
@@ -187,14 +183,6 @@
       "hash": "0435243be9cad58632efd16d6bef045e"
     },
     {
-      "id": "handle:Config::file",
-      "hash": "a934fd6ac45f4b5370bdd8b48f1ed5db"
-    },
-    {
-      "id": "handle:Config::new",
-      "hash": "db1e336fd4d5aeaa7e3e06a534f7f90d"
-    },
-    {
       "id": "handle:ConfigPath::as_str",
       "hash": "9364a32eff01e2cba6941fa4c933a6d6"
     },
@@ -363,6 +351,38 @@
       "hash": "f7c5619712fa0942c1a4d9785ed0ef0c"
     },
     {
+      "id": "handle:Legend::new",
+      "hash": "294115fca233ec84ba861ffbd6335897"
+    },
+    {
+      "id": "handle:Legend::with",
+      "hash": "3a20960d3992176ffbdd5b2475adeb9e"
+    },
+    {
+      "id": "handle:LevelDimension::key",
+      "hash": "8d45247013cf9c9fed7586afe84536a0"
+    },
+    {
+      "id": "handle:LevelKey::NETHER",
+      "hash": "0c1cd25fd00adabac5b9e3aae4948f37"
+    },
+    {
+      "id": "handle:LevelKey::OVERWORLD",
+      "hash": "36ea50f24205e787ecda9097565f130d"
+    },
+    {
+      "id": "handle:LevelKey::id",
+      "hash": "1bc690e5ba73208a1627f4beb55f1852"
+    },
+    {
+      "id": "handle:LevelKey::parse",
+      "hash": "3473fb9ad9fd01d204b94010dab16578"
+    },
+    {
+      "id": "handle:LevelKey::path",
+      "hash": "8ac42e592b97d94e50b93546c0bc3668"
+    },
+    {
       "id": "handle:LevelRef::block",
       "hash": "8c3219a59cbcf42175a135dcabdca388"
     },
@@ -435,12 +455,24 @@
       "hash": "a35157ce66e09698aa387960576e25ab"
     },
     {
+      "id": "handle:LivingRef::player",
+      "hash": "8e53331164250cadaf18e77b91bb739d"
+    },
+    {
       "id": "handle:MobRef::entity",
       "hash": "32f8433283a89cb5c65c5acb1a26b87f"
     },
     {
       "id": "handle:MobRef::target",
       "hash": "74a356186cb0115e7aebb3fb7b34d516"
+    },
+    {
+      "id": "handle:NoteInstrument::ALL",
+      "hash": "059dcc56db8178eb4ebe0f5bf1521f5b"
+    },
+    {
+      "id": "handle:NoteInstrument::name",
+      "hash": "0c730147abac4f1e15c58a7dd95b9680"
     },
     {
       "id": "handle:Overlay::new",
@@ -477,6 +509,10 @@
     {
       "id": "handle:PlayerRef::stat",
       "hash": "e72bab8acbf01d6801af75f49a157121"
+    },
+    {
+      "id": "handle:PlayerRef::title",
+      "hash": "a2083c386bf621cefa44d3910670f35b"
     },
     {
       "id": "handle:PlayerRef::uuid",
@@ -567,6 +603,10 @@
       "hash": "f01c9eac6cdc935b711fa7c8b9c6fa42"
     },
     {
+      "id": "handle:SuspiciousStewEffect::new",
+      "hash": "043368552060574366c534161e51bc7f"
+    },
+    {
       "id": "handle:Tag::get",
       "hash": "5958dbb7983d487db910843aaccdc62e"
     },
@@ -615,8 +655,20 @@
       "hash": "587fb5d2f86542f0f69ea41df47ee9a4"
     },
     {
+      "id": "handle:WorldText::placement",
+      "hash": "c673962dfb233d4a741a36ab369b7b2b"
+    },
+    {
       "id": "handle:WorldText::scale",
       "hash": "b5755d2f60f4e804b21035132422d7dd"
+    },
+    {
+      "id": "handle:WorldTextPlacement::new",
+      "hash": "54062a79576b9b465a3502f9bc152f6b"
+    },
+    {
+      "id": "handle:WorldTextPlacement::scale",
+      "hash": "20eb0004d446bc5c8d15c0c4d6f93722"
     },
     {
       "id": "handle:item::item_stack::ItemStack::count",
@@ -671,6 +723,10 @@
       "hash": "cfec9783240b723d6dcff395c39e5004"
     },
     {
+      "id": "handle:text::Text::render",
+      "hash": "00e03619ae8c2ebdf48a17ef8377882a"
+    },
+    {
       "id": "handle:text::Text::translate",
       "hash": "00c587ab711b7add809c50400f0a10c2"
     },
@@ -681,46 +737,6 @@
     {
       "id": "handle:text::Text::with_style",
       "hash": "365c3121491e770a9b0f7bbd524dfee3"
-    },
-    {
-      "id": "handle:wire::Reader::decode",
-      "hash": "4b4840e44eeb04cecc48346c6e3e7c98"
-    },
-    {
-      "id": "handle:wire::Reader::new",
-      "hash": "ef4dcffe7e808edcb1317f9911889a81"
-    },
-    {
-      "id": "handle:wire::Reader::rest",
-      "hash": "3e3a6efbf39371fe522fb3f329ae8ac0"
-    },
-    {
-      "id": "handle:wire::Reader::take",
-      "hash": "3a1bf85ecc66e9da391ab4e6de9948e8"
-    },
-    {
-      "id": "handle:wire::Writer::bytes",
-      "hash": "da0e5aa9a00b4b1cb6e39e694fd96e15"
-    },
-    {
-      "id": "handle:wire::Writer::clear",
-      "hash": "cbe07621b05de0c3eef3e71487f7e8df"
-    },
-    {
-      "id": "handle:wire::Writer::limit",
-      "hash": "936424c4b94f747bef43beb9dc986052"
-    },
-    {
-      "id": "handle:wire::Writer::new",
-      "hash": "7b7485d7361aec7fa352079a74284aff"
-    },
-    {
-      "id": "handle:wire::Writer::put",
-      "hash": "390261ef8057df8c04ae81fc2de91f5b"
-    },
-    {
-      "id": "handle:wire::Writer::replace",
-      "hash": "a8d6084928ef5804729bafe20d627de8"
     },
     {
       "id": "hook:blocks",
@@ -829,6 +845,26 @@
     {
       "id": "hook:items.items",
       "hash": "f6a27e59f7ac75dc069a65225f7d109c"
+    },
+    {
+      "id": "hook:map_color",
+      "hash": "c17a04e7f25b17847554ab36dfc12e12"
+    },
+    {
+      "id": "hook:map_color.color",
+      "hash": "c72611cd9a38e4139244b53fbf3b2b5f"
+    },
+    {
+      "id": "hook:map_color.dimension",
+      "hash": "3a2982dd364d57fb44affebe954b81bf"
+    },
+    {
+      "id": "hook:map_color.pos",
+      "hash": "ff0e406475a8939b65f3c9113e0c8dc3"
+    },
+    {
+      "id": "hook:map_color.state",
+      "hash": "f366d091405e6a4696bf8abae1b90fed"
     },
     {
       "id": "hook:minimap",
@@ -1559,6 +1595,13 @@
       ]
     },
     {
+      "id": "method:prelude::ConfigServerHost::translate",
+      "hash": "61366fa2c5b275da55e6eb76908c4765",
+      "reached_from": [
+        "trait:ServerHost"
+      ]
+    },
+    {
       "id": "method:prelude::EntitiesHost::entity",
       "hash": "a35b63a55ef61ea9789749256fc45951",
       "reached_from": [
@@ -1711,14 +1754,6 @@
       "reached_from": [
         "trait:ServerHost"
       ]
-    },
-    {
-      "id": "method:wire::Wire::put",
-      "hash": "164ec9911768b95e7b08e0dff8d01e3e"
-    },
-    {
-      "id": "method:wire::Wire::take",
-      "hash": "96f159ad6f5166d08205d23e6f7e86f4"
     },
     {
       "id": "part:block",
@@ -1883,14 +1918,6 @@
     {
       "id": "trait:prelude::TextServerHost",
       "hash": "f180869612de98e207238ace823c8407"
-    },
-    {
-      "id": "trait:wire::Put",
-      "hash": "361df19bba0bcdfdf9262c68ff9fa8f7"
-    },
-    {
-      "id": "trait:wire::Wire",
-      "hash": "45606ceae5557871083f67a73a3a4c87"
     },
     {
       "id": "type:ArmPose",
@@ -2139,7 +2166,22 @@
         "Clone",
         "Debug"
       ],
-      "built": "none"
+      "built": "full",
+      "fields_hash": "a34c05b8f338eb9f004975c30ae54fec",
+      "fields": [
+        "position",
+        "eye_height",
+        "partial_tick",
+        "yaw",
+        "pitch",
+        "fov_degrees",
+        "near",
+        "far",
+        "view",
+        "projection",
+        "dimension"
+      ],
+      "built_at": "src/minimap.rs:437"
     },
     {
       "id": "type:Camera.dimension",
@@ -2168,6 +2210,20 @@
     {
       "id": "type:Camera.yaw",
       "hash": "864529e991c7fe3ababdb9c4040bde28"
+    },
+    {
+      "id": "type:CellMatcher",
+      "hash": "6fa6b9ef5c0ec4cda16800c710d41145",
+      "impls": [
+        "Clone",
+        "Debug",
+        "Eq",
+        "PartialEq"
+      ]
+    },
+    {
+      "id": "type:CellMatcher.State",
+      "hash": "7af0e591179c89cd894e8b259b39c8bc"
     },
     {
       "id": "type:ChatFilter",
@@ -2270,7 +2326,7 @@
         "message",
         "cancelled"
       ],
-      "built_at": "src/lib.rs:36"
+      "built_at": "src/lib.rs:48"
     },
     {
       "id": "type:ClientChatReceivedEvent.message",
@@ -2296,7 +2352,7 @@
       "fields": [
         "dimension"
       ],
-      "built_at": "src/lib.rs:36"
+      "built_at": "src/lib.rs:48"
     },
     {
       "id": "type:ClientLevelUnloadEvent.dimension",
@@ -2331,7 +2387,7 @@
         "died",
         "dimension_changed"
       ],
-      "built_at": "src/lib.rs:1916"
+      "built_at": "src/lib.rs:1928"
     },
     {
       "id": "type:ClientPlayerCloneEvent.died",
@@ -2350,7 +2406,7 @@
         "player_id",
         "uuid"
       ],
-      "built_at": "src/lib.rs:1266"
+      "built_at": "src/lib.rs:1278"
     },
     {
       "id": "type:ClientPlayerLoggingInEvent.uuid",
@@ -2365,7 +2421,7 @@
         "player_id",
         "uuid"
       ],
-      "built_at": "src/lib.rs:36"
+      "built_at": "src/lib.rs:48"
     },
     {
       "id": "type:ClientPlayerLoggingOutEvent.uuid",
@@ -2376,7 +2432,7 @@
       "hash": "af9ca6ca069faa7a811f2bd91230fdc1",
       "built": "full",
       "fields_hash": "e3b0c44298fc1c149afbf4c8996fb924",
-      "built_at": "src/lib.rs:1277"
+      "built_at": "src/lib.rs:1289"
     },
     {
       "id": "type:ClientServer",
@@ -2410,14 +2466,14 @@
       "hash": "af9ca6ca069faa7a811f2bd91230fdc1",
       "built": "full",
       "fields_hash": "e3b0c44298fc1c149afbf4c8996fb924",
-      "built_at": "src/lib.rs:36"
+      "built_at": "src/lib.rs:48"
     },
     {
       "id": "type:ClientTickPostEvent",
       "hash": "af9ca6ca069faa7a811f2bd91230fdc1",
       "built": "full",
       "fields_hash": "e3b0c44298fc1c149afbf4c8996fb924",
-      "built_at": "src/lib.rs:37"
+      "built_at": "src/lib.rs:49"
     },
     {
       "id": "type:ClipBlock",
@@ -2508,7 +2564,7 @@
         "command",
         "cancelled"
       ],
-      "built_at": "src/lib.rs:37"
+      "built_at": "src/lib.rs:49"
     },
     {
       "id": "type:CommandEvent.command",
@@ -2521,37 +2577,6 @@
         "From<&item::item_stack::Components>",
         "TryFrom<Tag>"
       ]
-    },
-    {
-      "id": "type:Config",
-      "hash": "af9ca6ca069faa7a811f2bd91230fdc1",
-      "impls": [
-        "Clone",
-        "Debug",
-        "Eq",
-        "PartialEq"
-      ],
-      "built": "full",
-      "fields_hash": "8f3d4e171af7ebc90ab6a914fa528f1d",
-      "fields": [
-        "mod_id",
-        "kind",
-        "file",
-        "default"
-      ],
-      "built_at": "src/lib.rs:259"
-    },
-    {
-      "id": "type:Config.default",
-      "hash": "c450efe3d437b2eb4d8b09d378e512e9"
-    },
-    {
-      "id": "type:Config.file",
-      "hash": "c450efe3d437b2eb4d8b09d378e512e9"
-    },
-    {
-      "id": "type:Config.kind",
-      "hash": "008aabeab61175fc0df4bfd31223f311"
     },
     {
       "id": "type:ConfigEntry",
@@ -2599,18 +2624,6 @@
     {
       "id": "type:ConfigFileError.NotFound",
       "hash": "56609a9fc25119355ab96af3ab803d12"
-    },
-    {
-      "id": "type:ConfigKind",
-      "hash": "6fa6b9ef5c0ec4cda16800c710d41145",
-      "impls": [
-        "Clone",
-        "Copy",
-        "Debug",
-        "Eq",
-        "Hash",
-        "PartialEq"
-      ]
     },
     {
       "id": "type:ConfigPath",
@@ -2704,7 +2717,7 @@
         "increment",
         "cancelled"
       ],
-      "built_at": "src/lib.rs:1717"
+      "built_at": "src/lib.rs:1729"
     },
     {
       "id": "type:CustomizeBossEventProgressEvent.bar",
@@ -2858,7 +2871,7 @@
     },
     {
       "id": "type:GuiDraw",
-      "hash": "81e523a8678224a839d244950307051e",
+      "hash": "95a1df0dd6a3b28b3e4e7044629266fc",
       "impls": [
         "Clone",
         "Debug",
@@ -2945,6 +2958,26 @@
       "hash": "a6810c97309cdbfb34832895471725eb"
     },
     {
+      "id": "type:GuiVertex",
+      "hash": "af9ca6ca069faa7a811f2bd91230fdc1",
+      "impls": [
+        "Clone",
+        "Copy",
+        "Debug",
+        "Default",
+        "PartialEq"
+      ],
+      "built": "none"
+    },
+    {
+      "id": "type:GuiVertex.argb",
+      "hash": "52d1c3131ef9679f494b30206a31622d"
+    },
+    {
+      "id": "type:GuiVertex.pos",
+      "hash": "a682569be826d85d7212719c60313bdb"
+    },
+    {
       "id": "type:Heightmap",
       "hash": "6fa6b9ef5c0ec4cda16800c710d41145",
       "impls": [
@@ -3004,7 +3037,7 @@
         "z",
         "block"
       ],
-      "built_at": "src/lib.rs:477"
+      "built_at": "src/lib.rs:489"
     },
     {
       "id": "type:Hit.block",
@@ -3070,6 +3103,7 @@
         "Debug",
         "Display",
         "Eq",
+        "Hash",
         "JavaKey",
         "Ord",
         "PartialEq",
@@ -3088,19 +3122,7 @@
         "Default",
         "PartialEq"
       ],
-      "built": "full",
-      "fields_hash": "0b88db767ca9a0ec5e658eb2db1e528a",
-      "fields": [
-        "id",
-        "template",
-        "max_stack_size",
-        "rarity",
-        "components",
-        "crafting_remainder",
-        "block",
-        "arm_pose"
-      ],
-      "built_at": "src/icons.rs:100"
+      "built": "none"
     },
     {
       "id": "type:Item.block",
@@ -3192,6 +3214,41 @@
       "built": "none"
     },
     {
+      "id": "type:Legend",
+      "hash": "af9ca6ca069faa7a811f2bd91230fdc1",
+      "impls": [
+        "Clone",
+        "Debug",
+        "Default",
+        "Eq",
+        "PartialEq"
+      ],
+      "built": "none"
+    },
+    {
+      "id": "type:LevelDimension",
+      "hash": "7d76d028dda0a77f63e817d2db701c44",
+      "impls": [
+        "Clone",
+        "Copy",
+        "Debug",
+        "Eq",
+        "PartialEq"
+      ]
+    },
+    {
+      "id": "type:LevelDimension.End",
+      "hash": "a666e93635ca5b70c019ff6b10737fdf"
+    },
+    {
+      "id": "type:LevelDimension.Nether",
+      "hash": "a666e93635ca5b70c019ff6b10737fdf"
+    },
+    {
+      "id": "type:LevelDimension.Overworld",
+      "hash": "a666e93635ca5b70c019ff6b10737fdf"
+    },
+    {
       "id": "type:LevelDimensionType",
       "hash": "af9ca6ca069faa7a811f2bd91230fdc1",
       "impls": [
@@ -3224,6 +3281,21 @@
     {
       "id": "type:LevelDimensionType.min_y",
       "hash": "481c0dd8610091904525b97fda0fff17"
+    },
+    {
+      "id": "type:LevelKey",
+      "hash": "4ea2ff897957788f427a70b5ebcd6910",
+      "impls": [
+        "Clone",
+        "Copy",
+        "Debug",
+        "Display",
+        "Eq",
+        "Hash",
+        "PartialEq",
+        "TryFrom<String>"
+      ],
+      "built": "none"
     },
     {
       "id": "type:LevelRef",
@@ -3283,6 +3355,27 @@
         "PartialEq"
       ],
       "built": "none"
+    },
+    {
+      "id": "type:MapColorEvent",
+      "hash": "af9ca6ca069faa7a811f2bd91230fdc1",
+      "built": "none"
+    },
+    {
+      "id": "type:MapColorEvent.color",
+      "hash": "543cac81de332b5d60609485c4d4f46c"
+    },
+    {
+      "id": "type:MapColorEvent.dimension",
+      "hash": "62fcf47b301de10af459475fb80094be"
+    },
+    {
+      "id": "type:MapColorEvent.pos",
+      "hash": "63035e3301ab37069fc37a12e035f917"
+    },
+    {
+      "id": "type:MapColorEvent.state",
+      "hash": "2eba160a96a5799593ddcd9684e29396"
     },
     {
       "id": "type:Minimap",
@@ -3351,6 +3444,18 @@
       ]
     },
     {
+      "id": "type:NoteInstrument",
+      "hash": "6fa6b9ef5c0ec4cda16800c710d41145",
+      "impls": [
+        "Clone",
+        "Copy",
+        "Debug",
+        "Eq",
+        "Hash",
+        "PartialEq"
+      ]
+    },
+    {
       "id": "type:Overlay",
       "hash": "af9ca6ca069faa7a811f2bd91230fdc1",
       "impls": [
@@ -3360,13 +3465,7 @@
         "Eq",
         "PartialEq"
       ],
-      "built": "full",
-      "fields_hash": "4692684ca95b5ca99baffef46e4d26a6",
-      "fields": [
-        "white",
-        "hurt"
-      ],
-      "built_at": "src/mapscreen.rs:689"
+      "built": "none"
     },
     {
       "id": "type:Placement",
@@ -3441,7 +3540,7 @@
       "fields": [
         "player"
       ],
-      "built_at": "src/lib.rs:38"
+      "built_at": "src/lib.rs:50"
     },
     {
       "id": "type:PlayerTickPostEvent.player",
@@ -3493,7 +3592,7 @@
       "fields": [
         "commands"
       ],
-      "built_at": "src/lib.rs:38"
+      "built_at": "src/lib.rs:50"
     },
     {
       "id": "type:RegisterClientCommandsEvent.commands",
@@ -3507,7 +3606,7 @@
       "fields": [
         "atlases"
       ],
-      "built_at": "src/lib.rs:1500"
+      "built_at": "src/lib.rs:1512"
     },
     {
       "id": "type:RegisterTextureAtlasesEvent.atlases",
@@ -3554,7 +3653,7 @@
         "world_partial_tick",
         "partial_tick"
       ],
-      "built_at": "src/lib.rs:39"
+      "built_at": "src/lib.rs:51"
     },
     {
       "id": "type:RenderFramePreEvent.elapsed",
@@ -3573,7 +3672,7 @@
         "draw",
         "corners"
       ],
-      "built_at": "src/lib.rs:39"
+      "built_at": "src/lib.rs:51"
     },
     {
       "id": "type:RenderGuiPostEvent.corners",
@@ -3608,7 +3707,7 @@
         "view",
         "draw"
       ],
-      "built_at": "src/lib.rs:40"
+      "built_at": "src/lib.rs:52"
     },
     {
       "id": "type:RenderLevelStageEvent.draw",
@@ -3679,7 +3778,7 @@
         "field",
         "cancelled"
       ],
-      "built_at": "src/lib.rs:40"
+      "built_at": "src/lib.rs:52"
     },
     {
       "id": "type:ScreenCharTypedPreEvent.c",
@@ -3705,7 +3804,7 @@
       "fields": [
         "screen"
       ],
-      "built_at": "src/lib.rs:40"
+      "built_at": "src/lib.rs:52"
     },
     {
       "id": "type:ScreenClosingEvent.screen",
@@ -3748,7 +3847,7 @@
         "modifiers",
         "cancelled"
       ],
-      "built_at": "src/lib.rs:40"
+      "built_at": "src/lib.rs:52"
     },
     {
       "id": "type:ScreenKeyPressedPreEvent.key",
@@ -3777,7 +3876,7 @@
         "modifiers",
         "cancelled"
       ],
-      "built_at": "src/lib.rs:41"
+      "built_at": "src/lib.rs:53"
     },
     {
       "id": "type:ScreenMouseButtonPressedPreEvent.button",
@@ -3802,7 +3901,7 @@
         "modifiers",
         "cancelled"
       ],
-      "built_at": "src/lib.rs:41"
+      "built_at": "src/lib.rs:53"
     },
     {
       "id": "type:ScreenMouseButtonReleasedPreEvent.button",
@@ -3828,7 +3927,7 @@
         "modifiers",
         "cancelled"
       ],
-      "built_at": "src/lib.rs:41"
+      "built_at": "src/lib.rs:53"
     },
     {
       "id": "type:ScreenMouseDraggedPreEvent.button",
@@ -3857,7 +3956,7 @@
         "modifiers",
         "cancelled"
       ],
-      "built_at": "src/lib.rs:42"
+      "built_at": "src/lib.rs:54"
     },
     {
       "id": "type:ScreenMouseScrolledPreEvent.modifiers",
@@ -3880,7 +3979,7 @@
         "draw",
         "screen"
       ],
-      "built_at": "src/lib.rs:42"
+      "built_at": "src/lib.rs:54"
     },
     {
       "id": "type:ScreenRenderPostEvent.draw",
@@ -3926,7 +4025,7 @@
         "context",
         "phase"
       ],
-      "built_at": "src/lib.rs:1507"
+      "built_at": "src/lib.rs:1519"
     },
     {
       "id": "type:ServerTickEvent.context",
@@ -4189,6 +4288,21 @@
       "hash": "85c2f5210448f496813ac99e677a4c5c"
     },
     {
+      "id": "type:SuspiciousStewEffect",
+      "hash": "af9ca6ca069faa7a811f2bd91230fdc1",
+      "impls": [
+        "Clone",
+        "Debug",
+        "Eq",
+        "PartialEq"
+      ],
+      "built": "none"
+    },
+    {
+      "id": "type:SuspiciousStewEffect.id",
+      "hash": "9f086910253e02a6fae65bfbadfaec8c"
+    },
+    {
       "id": "type:Tag",
       "hash": "a85219bbc0b4f076c29ef98c621ed349",
       "impls": [
@@ -4244,7 +4358,7 @@
         "atlas",
         "definition"
       ],
-      "built_at": "src/lib.rs:1502"
+      "built_at": "src/lib.rs:1514"
     },
     {
       "id": "type:TextureAtlasRegistration.atlas",
@@ -4428,6 +4542,29 @@
     {
       "id": "type:WorldText.text",
       "hash": "5e8233e413887a419430fd0d4c4a9313"
+    },
+    {
+      "id": "type:WorldTextPlacement",
+      "hash": "af9ca6ca069faa7a811f2bd91230fdc1",
+      "impls": [
+        "Clone",
+        "Copy",
+        "Debug",
+        "PartialEq"
+      ],
+      "built": "none"
+    },
+    {
+      "id": "type:WorldTextPlacement.at",
+      "hash": "a11fdab129bff10246333a1bfeddaade"
+    },
+    {
+      "id": "type:WorldTextPlacement.depth",
+      "hash": "d683b09554b3eb02855087ad0b5715f5"
+    },
+    {
+      "id": "type:WorldTextPlacement.scale",
+      "hash": "c2c038ed5872dafd15c5ef8035d56ae9"
     },
     {
       "id": "type:Zoom",
@@ -4633,15 +4770,7 @@
         "PartialEq",
         "TryFrom<text::TextForm>"
       ],
-      "built": "full",
-      "fields_hash": "5a141261ba80aa9a6f4e58ab6275f8db",
-      "fields": [
-        "content",
-        "style",
-        "children",
-        "metadata"
-      ],
-      "built_at": "src/compass.rs:211",
+      "built": "none",
       "paths": [
         "Text"
       ]
@@ -4828,34 +4957,6 @@
     {
       "id": "type:text::TextStyle.underlined",
       "hash": "9d94eb0b85dcccd846a23d53eb1011bb"
-    },
-    {
-      "id": "type:wire::Reader",
-      "hash": "b85c928b116ba7e2e6348f4381fa8060",
-      "built": "full",
-      "fields_hash": "e3b0c44298fc1c149afbf4c8996fb924",
-      "built_at": "src/png.rs:238"
-    },
-    {
-      "id": "type:wire::WireError",
-      "hash": "6fa6b9ef5c0ec4cda16800c710d41145",
-      "impls": [
-        "Clone",
-        "Copy",
-        "Debug",
-        "Display",
-        "Eq",
-        "Error",
-        "PartialEq"
-      ]
-    },
-    {
-      "id": "type:wire::Writer",
-      "hash": "af9ca6ca069faa7a811f2bd91230fdc1",
-      "impls": [
-        "Default"
-      ],
-      "built": "none"
     }
   ]
 }

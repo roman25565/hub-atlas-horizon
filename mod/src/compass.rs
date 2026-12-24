@@ -185,7 +185,7 @@ impl State {
         span: [f32; 2],
     ) -> f32 {
         use mod_api::client::hud_layout::PoseOp;
-        use mod_api::{GuiDraw, Text};
+        use mod_api::GuiDraw;
         let scale = self.scale.max(1.0);
         let font = crate::label_font(self.gui[1], scale);
         let k = font / scale;
@@ -208,7 +208,7 @@ impl State {
         if let Some(icon) = &icon {
             icon.paint(&mut list, left, 3, wp.tracked);
         }
-        list.push(GuiDraw::Text { text: Text::literal(text), x: left + lead, y: 0, color: 0xFFFF_FFFF, shadow: false });
+        list.push(crate::words!(text, left + lead));
         list.push(GuiDraw::Pop);
         let _ = draw.gui_paint(&list);
         if let Some(icon) = &icon {

@@ -1,12 +1,12 @@
 # Hub Atlas
 
-A native mod for [Horizon](https://playhorizon.dev) (Minecraft: Java Edition 26.3 in Rust), built for Horizon Nightly 2026-12-06 (`11cd443`), mod API 0.2. Mod id: `hub_atlas`, version 0.4.1-hub.3.
+A native mod for [Horizon](https://playhorizon.dev) (Minecraft: Java Edition 26.4.1 in Rust), built against Horizon `fe2aeab` using only the mod API, so it fits later builds (checked on Nightly 2026-12-24, `ee172b7`), mod API 0.2. Mod id: `hub_atlas`, version 0.4.1-hub.4.
 
 A fork of [World Atlas](https://playhorizon.dev/mods/world_atlas) 0.4.1 by **publicusr** ([source](https://github.com/publicusr/atlas), MIT), changed for the Hub server. All credit for the map itself goes to publicusr; if you want the full mod, install World Atlas.
 
 Changes from World Atlas 0.4.1:
 - id and asset namespace `world_atlas` → `hub_atlas` (the registry id belongs to the original);
-- built as a native mod for Horizon 11cd443 instead of wasm;
+- built as a native mod for Horizon (API only) instead of wasm;
 - settings locked and hidden: **surface map only** (no caves), **radar of players only** (no mobs, no items), no overlays and no seed exploring; the map bar keeps only PNG export. Minimap on/off and zoom keys stay;
 - **no coordinates** anywhere (map, minimap, waypoints; a shared waypoint is a code);
 - on a server that sends a perk list through [`serverkeys`](https://github.com/roman25565/serverkeys-horizon), the map, minimap and waypoints open only with the perk *Cartographer* (`atlas_map`); in single player and on servers without that list nothing is locked;
@@ -35,10 +35,10 @@ MIT, keeping publicusr's copyright (`LICENSE`); the changes are listed in `FORK.
 
 ## Install
 
-From the release page: put `hub_atlas-0.4.1-hub.3.hmod` in your instance's `horizon-native-mods` folder, enable it in `horizon-mods.txt` (`mod.hub_atlas:true`) and build with the Horizon Launcher:
+From the release page: put `hub_atlas-0.4.1-hub.4.hmod` in your instance's `horizon-native-mods` folder, enable it in `horizon-mods.txt` (`mod.hub_atlas:true`) and build with the Horizon Launcher:
 
 ```sh
-horizon-launcher native-build --instance <instance> --version nightly-2026-12-06-11cd443 --trust-native-code
+horizon-launcher native-build --instance <instance> --version nightly-2026-12-24-ee172b7 --trust-native-code
 ```
 
 Native mods run unsandboxed, with your account's permissions: read the source first.

@@ -7,6 +7,18 @@
 //! shows changes, never every frame, and drawn as one sprite. Explored columns live in
 //! `store` (regions of 512 x 512 blocks, one file each, a folder per layer), read by `scan` a
 //! few chunks a tick.
+/// A label's white text at `x`. A macro, because `cargo horizon-mod fits` takes the variant's name for
+/// the type `text::Text`.
+macro_rules! words {
+    (hover $text:expr) => {
+        mod_api::text::TextHover::Text(Box::new($text))
+    };
+    ($text:expr, $x:expr) => {
+        mod_api::GuiDraw::Text { text: mod_api::Text::literal($text), x: $x, y: 0, color: 0xFFFF_FFFF, shadow: false }
+    };
+}
+pub(crate) use words;
+
 mod atlas_explore;
 mod bubble;
 mod compass;
@@ -216,7 +228,7 @@ pub(crate) enum Mode {
 
 /// The settings as the last tick read them.
 #[derive(Clone, Copy, PartialEq)]
-pub(crate) struct Config {
+pub(crate) struct AtlasConfig {
     minimap: bool,
     size: f32,
     /// Blocks per GUI pixel on the minimap.
@@ -254,7 +266,7 @@ pub(crate) struct Config {
     hide_in_screens: bool,
 }
 
-impl Default for Config {
+impl Default for AtlasConfig {
     fn default() -> Self {
         Self {
             minimap: true,
@@ -451,7 +463,7 @@ pub(crate) struct State {
     /// The death of this life is in the list already (seen as health 0): the respawn that
     /// follows adds none.
     death_noted: bool,
-    config: Config,
+    config: AtlasConfig,
     overlays: Vec<overlays::Slot>,
     image: Option<Image>,
     pixels: Vec<u8>,
@@ -555,7 +567,7 @@ impl Default for State {
             ticks: None,
             was_dead: false,
             death_noted: false,
-            config: Config::default(),
+            config: AtlasConfig::default(),
             overlays: overlays::registered(),
             image: None,
             pixels: Vec::new(),
@@ -657,7 +669,7 @@ fn with_import(message: &Text, id: u64) -> Text {
     (style.bold, style.italic, style.underlined, style.strikethrough, style.obfuscated) =
         (Some(false), Some(false), Some(false), Some(false), Some(false));
     style.click = Some(mod_api::text::TextClick::RunCommand(format!("/atlas import {id}")));
-    style.hover = Some(mod_api::text::TextHover::Text(Box::new(Text::literal(lang::t("Add this waypoint")))));
+    style.hover = Some(words!(hover Text::literal(lang::t("Add this waypoint"))));
     style.font = Some("minecraft:default".into());
     let button = Text::literal(lang::t(" [Import]")).with_style(style);
     let out = Text::literal("").append(message.clone()).append(button);
@@ -898,9 +910,9 @@ impl State {
     /// radar only players, no overlays or seed markers; the minimap's own keys (on/off, zoom)
     /// still work, kept in memory for the session.
     fn read_config(&mut self, _host: &dyn ClientHost) {
-        let d = Config::default();
+        let d = AtlasConfig::default();
         let was = self.config;
-        self.config = Config {
+        self.config = AtlasConfig {
             minimap: was.minimap,
             scale: was.scale,
             arrow: was.arrow,
