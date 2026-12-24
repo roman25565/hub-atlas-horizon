@@ -1,0 +1,91 @@
+# Build proof: hub_atlas 0.4.1-hub.4
+date: 2026-12-24T22:10:52Z
+host: Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
+rustc: rustc 1.99.1 (58cf8f9c3 2026-10-13)
+launcher: horizon-launcher 0.2.125
+source: https://github.com/roman25565/hub-atlas-horizon at v0.4.1-hub.4 (3707185f54b07aa10251451f6f193dd7e96c210f)
+Note: switching to '3707185f54b07aa10251451f6f193dd7e96c210f'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+game = "26.4.1"
+horizon = "fe2aeab55844548807f4d4569ef6d4eae54906b1"
+mixins = "4b21053b491513f3991272cca1898e39889de06c"
+--- cargo horizon-mod build (in mod/)
+SDK fe2aeab (build fe2aeab55844548807f4d4569ef6d4eae54906b1) in ./.horizon/sdk
+Built ./target/horizon-mod/hub_atlas.hmod
+Nightly compatibility: portable. Carries forward automatically across Nightlies while the API items it uses stay unchanged. No daily rebuild needed.
+error: compiling native mod `hub_atlas` failed (see ./target/horizon-mod/native/fe2aeab55844/build.log):
+warning: unused import: `slime::is_slime_chunk`
+  --> ./target/horizon-mod/native/fe2aeab55844/staged/hub_atlas/src/atlas_explore/mod.rs:24:9
+   |
+24 | pub use slime::is_slime_chunk;
+   |         ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused imports: `Candidate` and `Certainty`
+  --> ./target/horizon-mod/native/fe2aeab55844/staged/hub_atlas/src/atlas_explore/mod.rs:25:22
+   |
+25 | pub use structures::{Candidate, Certainty, Dimension, SetId};
+   |                      ^^^^^^^^^  ^^^^^^^^^
+
+warning: unused import: `Lookup`
+  --> ./target/horizon-mod/native/fe2aeab55844/staged/hub_atlas/src/atlas_explore/mod.rs:26:26
+   |
+26 | pub use verify::{Budget, Lookup, Marker, Status, Verifier, seed_markers};
+   |                          ^^^^^^
+
+warning: unused imports: `NETHER` and `OVERWORLD`
+  --> ./target/horizon-mod/native/fe2aeab55844/staged/hub_atlas/src/mapscreen.rs:12:30
+   |
+12 | use crate::waypoints::{self, NETHER, OVERWORLD, Waypoint, distance_text};
+   |                              ^^^^^^  ^^^^^^^^^
+
+warning: unused import: `ID`
+  --> ./target/horizon-mod/native/fe2aeab55844/staged/hub_atlas/src/minimap.rs:17:26
+   |
+17 | use crate::{FRAME_COLOR, ID, MINIMAP_ZOOMS, Player, SPRITE, State, UNSEEN_COLOR};
+   |                          ^^
+
+error[E0433]: cannot find module or crate `serverkeys` in this scope
+   --> ./target/horizon-mod/native/fe2aeab55844/staged/hub_atlas/src/lib.rs:194:11
+    |
+194 |     match serverkeys::client_perk_tier(PERK) {
+    |           ^^^^^^^^^^ use of unresolved module or unlinked crate `serverkeys`
+    |
+    = help: you might be missing a crate named `serverkeys`
+
+error: aborting due to 1 previous error; 5 warnings emitted
+
+For more information about this error, try `rustc --explain E0433`.
+
+exit 1
+built   05f2137d0094afdf47fa3b9510d3b19867f8b5483973ffbf7eb07f11ff1fd32e
+release 05f2137d0094afdf47fa3b9510d3b19867f8b5483973ffbf7eb07f11ff1fd32e (hub_atlas-0.4.1-hub.4.hmod)
+MATCH: the release file is byte for byte the package built from the tag
+--- cargo horizon-mod check <release file>
+hub_atlas 0.4.1-hub.4 (native-mod, format native-1/fe2aeab55844548807f4d4569ef6d4eae54906b1/4b21053b491513f3991272cca1898e39889de06c, for 26.4.1)
+  215028 bytes, SHA-256 05f2137d0094afdf47fa3b9510d3b19867f8b5483973ffbf7eb07f11ff1fd32e, unsigned
+  native source: unsandboxed; not executed by the registry check. Compile and test against the exact pinned Horizon and Mixins revisions before review.
+Nightly compatibility: portable. Carries forward automatically across Nightlies while the API items it uses stay unchanged. No daily rebuild needed.
+--- horizon-launcher native-build (client, nightly-2026-12-24-ee172b7, launcher 0.2.125)
+hub_atlas.hmod
+serverkeys.hmod
+Checking 2 mods
+Up to date (no build needed) (optimized)
+native-ee172b7-02e36ca76da8 built and selected for its instance.
+exit 0
