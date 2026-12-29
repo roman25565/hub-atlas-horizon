@@ -380,7 +380,7 @@ impl State {
             within(o).then_some([center[0] + o[0], center[1] + o[1]])
         };
 
-        // Overlays, then the entities, then the waypoints, then the player.
+        // Overlays, then the waypoints, then the player.
         let span = f64::from(self.minimap_span() * cfg.scale / 2.0);
         let query = OverlayQuery {
             dimension: &self.dim,
@@ -400,7 +400,7 @@ impl State {
         }
         let around = [player.pos[0] - span, player.pos[2] - span, player.pos[0] + span, player.pos[2] + span];
         self.draw_explore_mini(draw, around, place);
-        self.draw_blips(draw, f64::from(self.partial), None, 1.0, place);
+        // Server build (hub): no players here, only on the world map.
         // Waypoints: on the map, or on its edge towards them, wholly inside it (an item or a
         // face is wider than a diamond).
         // The tracked one and the nearest, as many as fit a frame: each is several draw calls.

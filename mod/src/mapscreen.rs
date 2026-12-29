@@ -185,7 +185,7 @@ impl State {
     }
 
     /// Whether rectangle `r` reaches under a panel, a button or a status line.
-    fn covers_rect(&self, r: [f32; 4]) -> bool {
+    pub(crate) fn covers_rect(&self, r: [f32; 4]) -> bool {
         self.covers.iter().any(|c| r[0] < c[0] + c[2] && c[0] < r[0] + r[2] && r[1] < c[1] + c[3] && c[1] < r[1] + r[3])
     }
 
@@ -264,6 +264,12 @@ impl State {
         // The entities near the player.
         let on_map = |x: f64, z: f64| Some(self.screen_at(view, x, z)).filter(|at| !self.covered(*at));
         if let Some(name) = self.draw_blips(draw, f64::from(self.partial), Some(mouse), 1.5, on_map) {
+            label = Some(name.clone());
+            tip = Some(name);
+        }
+
+        // The other players, wherever they are in this dimension.
+        if let Some(name) = self.draw_others(draw, mouse, on_map) {
             label = Some(name.clone());
             tip = Some(name);
         }

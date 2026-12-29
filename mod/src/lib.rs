@@ -31,6 +31,7 @@ mod lang;
 mod mapscreen;
 mod mapview;
 mod minimap;
+mod others;
 mod overlays;
 mod png;
 mod probe;
@@ -521,6 +522,8 @@ pub(crate) struct State {
     /// The frame's partial tick, for what moves between ticks.
     partial: f32,
     radar: radar::Radar,
+    /// The players the server tells of while the world map is open.
+    others: others::Others,
     /// The item whose icon stands for dropped items in the world map's bar.
     bar_item: Option<mod_api::ItemKey>,
     explore: explore::Explore,
@@ -602,6 +605,7 @@ impl Default for State {
             zoom_anim: None,
             partial: 0.0,
             radar: radar::Radar::default(),
+            others: others::Others::default(),
             bar_item: None,
             explore: explore::Explore::default(),
             soft: minimap::Soft::default(),
@@ -793,6 +797,7 @@ impl State {
         self.was_dead = false;
         self.death_noted = false;
         self.radar.clear();
+        self.others.clear();
         self.explore.leave();
         self.export = None;
         self.inbox.clear();
@@ -887,6 +892,7 @@ impl State {
         self.image = None;
         self.view = None;
         self.radar.clear();
+        self.others.clear();
         self.export = None;
         if let Some(dir) = self.dim_dir() {
             self.surface = self.reopen(host, dir, 64);
@@ -1273,6 +1279,7 @@ impl Hooks for Atlas {
                 .context(KeyConflictContext::InGame),
         );
         // Server build (hub): no settings in Options (see read_config).
+        others::register(r);
     }
 
     fn client_player_logging_in(&self, host: &mut dyn ClientHost, _: &mut mod_api::ClientPlayerLoggingInEvent) {
@@ -1376,6 +1383,9 @@ impl Hooks for Atlas {
             self.open(host, open_map, open_temp && !open_map);
             return;
         }
+
+        let open = st.map_open();
+        st.tick_others(host, open);
 
         // The terrain around the player, and the files.
         if let Some(level) = host.level(&st.dim) {

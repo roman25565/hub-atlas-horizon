@@ -107,6 +107,15 @@ pub struct Blip {
     pub face: Option<usize>,
 }
 
+impl Blip {
+    /// Where a frame `partial` into the tick draws it (x, z).
+    pub fn place(&self, partial: f64) -> [f64; 2] {
+        let far = (0..3).any(|i| (self.to[i] - self.from[i]).abs() > crate::TELEPORT);
+        let t = if far { 1.0 } else { partial };
+        [0, 2].map(|i| self.from[i] + (self.to[i] - self.from[i]) * t)
+    }
+}
+
 #[derive(Default)]
 pub struct Radar {
     pub blips: Vec<Blip>,
@@ -288,10 +297,7 @@ impl State {
         // Items under mobs under players.
         for class in [Class::ItemKind, Class::Passive, Class::Hostile, Class::Player] {
             for blip in self.radar.blips.iter().filter(|b| b.class == class) {
-                let far = (0..3).any(|i| (blip.to[i] - blip.from[i]).abs() > crate::TELEPORT);
-                let t = if far { 1.0 } else { partial };
-                let x = blip.from[0] + (blip.to[0] - blip.from[0]) * t;
-                let z = blip.from[2] + (blip.to[2] - blip.from[2]) * t;
+                let [x, z] = blip.place(partial);
                 let Some(at) = place(x, z) else { continue };
                 let mut reach = 4.0;
                 let face = blip.face.filter(|_| icons && drawn < ICONS);

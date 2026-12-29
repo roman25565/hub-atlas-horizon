@@ -264,6 +264,11 @@ impl State {
         self.trail.clear();
     }
 
+    /// Whether the world map is on the screen, alone or under the bubble.
+    pub(crate) fn map_open(&self) -> bool {
+        matches!(self.ui, Ui::Map | Ui::Edit(crate::bubble::Edit { from_map: true, .. }))
+    }
+
     /// Starts the slide back to the player.
     pub(crate) fn begin_slide(&mut self) {
         let (Some(p), Some(view)) = (self.player, self.view) else { return };
@@ -381,7 +386,7 @@ impl State {
     pub(crate) fn refresh_image(&mut self, host: &mut dyn ClientHost) {
         self.refresh_tints();
         let look = self.look();
-        let on_map = matches!(self.ui, Ui::Map | Ui::Edit(crate::bubble::Edit { from_map: true, .. }));
+        let on_map = self.map_open();
         match (on_map, self.view, self.player) {
             (true, Some(view), _) => self.refresh_map(host, view, look),
             (false, _, Some(player)) if self.config.minimap && !self.hud.hidden => {
